@@ -1,0 +1,823 @@
+{
+  "version": 1.0,
+  "grid_size": 128,
+  "tabs": [
+    {
+      "name": "Robot Status",
+      "grid_layout": {
+        "layouts": [],
+        "containers": [
+          {
+            "title": "Field",
+            "x": 0.0,
+            "y": 0.0,
+            "width": 768.0,
+            "height": 384.0,
+            "type": "Field",
+            "properties": {
+              "topic": "/Pose",
+              "period": 0.033,
+              "field_game": "Rebuilt",
+              "robot_width": 0.762,
+              "robot_length": 0.762,
+              "show_other_objects": true,
+              "show_trajectories": true,
+              "field_rotation": 0.0,
+              "robot_color": 4294198070,
+              "trajectory_color": 4294967295,
+              "show_robot_outside_widget": true
+            }
+          },
+          {
+            "title": "Intake",
+            "x": 768.0,
+            "y": 0.0,
+            "width": 256,
+            "height": 128,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Intake/State",
+              "period": 0.06,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "Indexer",
+            "x": 1024.0,
+            "y": 0.0,
+            "width": 256,
+            "height": 128,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Indexer/State",
+              "period": 0.06,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "Kicker",
+            "x": 1280.0,
+            "y": 0.0,
+            "width": 256,
+            "height": 128,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Kicker/State",
+              "period": 0.06,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "Shooter",
+            "x": 1536.0,
+            "y": 0.0,
+            "width": 256,
+            "height": 128,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Shooter/State",
+              "period": 0.06,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "Shooter At Speed",
+            "x": 768.0,
+            "y": 128.0,
+            "width": 256.0,
+            "height": 128.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Shooter/At Speed",
+              "period": 0.06,
+              "true_color": 4283215696,
+              "false_color": 4294198070,
+              "true_icon": "None",
+              "false_icon": "None"
+            }
+          },
+          {
+            "title": "Auto-Aim (L2)",
+            "x": 1024.0,
+            "y": 128.0,
+            "width": 256.0,
+            "height": 128.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/AutoAim/Active",
+              "period": 0.06,
+              "true_color": 4283215696,
+              "false_color": 4288585374,
+              "true_icon": "None",
+              "false_icon": "None"
+            }
+          },
+          {
+            "title": "Vision Target",
+            "x": 1280.0,
+            "y": 128.0,
+            "width": 256.0,
+            "height": 128.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Vision/HasTarget",
+              "period": 0.06,
+              "true_color": 4283215696,
+              "false_color": 4288585374,
+              "true_icon": "None",
+              "false_icon": "None"
+            }
+          },
+          {
+            "title": "Intake Stowed",
+            "x": 1536.0,
+            "y": 128.0,
+            "width": 256.0,
+            "height": 128.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Intake/Stowed Switch Pressed",
+              "period": 0.06,
+              "true_color": 4283215696,
+              "false_color": 4288585374,
+              "true_icon": "None",
+              "false_icon": "None"
+            }
+          },
+          {
+            "title": "Distance to HUB (m)",
+            "x": 768.0,
+            "y": 256.0,
+            "width": 256,
+            "height": 128,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Shooter/Distance To Hub (m)",
+              "period": 0.06,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "Shooter Target RPM",
+            "x": 1024.0,
+            "y": 256.0,
+            "width": 256,
+            "height": 128,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Shooter/Target RPM",
+              "period": 0.06,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "Shooter RPM",
+            "x": 1280.0,
+            "y": 256.0,
+            "width": 256,
+            "height": 128,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Shooter/Measured RPM",
+              "period": 0.06,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "Aim Error (deg)",
+            "x": 1536.0,
+            "y": 256.0,
+            "width": 256,
+            "height": 128,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/AutoAim/HeadingErrorDeg",
+              "period": 0.06,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "Shooter RPM",
+            "x": 0.0,
+            "y": 384.0,
+            "width": 768.0,
+            "height": 256.0,
+            "type": "Graph",
+            "properties": {
+              "topic": "/SmartDashboard/Shooter/Measured RPM",
+              "period": 0.033,
+              "time_displayed": 10.0,
+              "color": 4278238420,
+              "line_width": 2.0
+            }
+          },
+          {
+            "title": "Intake Extension (m)",
+            "x": 768.0,
+            "y": 384.0,
+            "width": 256,
+            "height": 128,
+            "type": "Number Bar",
+            "properties": {
+              "topic": "/SmartDashboard/Intake/Extension Position (m)",
+              "period": 0.06,
+              "min_value": 0.0,
+              "max_value": 0.3,
+              "divisions": 5,
+              "inverted": false,
+              "orientation": "horizontal"
+            }
+          },
+          {
+            "title": "Indexer Volts",
+            "x": 1024.0,
+            "y": 384.0,
+            "width": 256,
+            "height": 128,
+            "type": "Number Bar",
+            "properties": {
+              "topic": "/SmartDashboard/Indexer/Applied Volts",
+              "period": 0.06,
+              "min_value": -12.0,
+              "max_value": 12.0,
+              "divisions": 5,
+              "inverted": false,
+              "orientation": "horizontal"
+            }
+          },
+          {
+            "title": "Kicker Speed (m/s)",
+            "x": 1280.0,
+            "y": 384.0,
+            "width": 256,
+            "height": 128,
+            "type": "Number Bar",
+            "properties": {
+              "topic": "/SmartDashboard/Kicker/Surface Speed (mps)",
+              "period": 0.06,
+              "min_value": 0.0,
+              "max_value": 12.0,
+              "divisions": 5,
+              "inverted": false,
+              "orientation": "horizontal"
+            }
+          },
+          {
+            "title": "Intake Rollers (m/s)",
+            "x": 1536.0,
+            "y": 384.0,
+            "width": 256,
+            "height": 128,
+            "type": "Number Bar",
+            "properties": {
+              "topic": "/SmartDashboard/Intake/Roller Velocity (mps)",
+              "period": 0.06,
+              "min_value": -7.0,
+              "max_value": 7.0,
+              "divisions": 5,
+              "inverted": false,
+              "orientation": "horizontal"
+            }
+          },
+          {
+            "title": "Vision",
+            "x": 768.0,
+            "y": 512.0,
+            "width": 512.0,
+            "height": 128.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Vision/RejectReason",
+              "period": 0.06,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "Tags Seen",
+            "x": 1280.0,
+            "y": 512.0,
+            "width": 256,
+            "height": 128,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Vision/TagCount",
+              "period": 0.06,
+              "show_submit_button": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Mechanism Details",
+      "grid_layout": {
+        "layouts": [
+          {
+            "title": "Intake",
+            "x": 0.0,
+            "y": 0.0,
+            "width": 384.0,
+            "height": 640.0,
+            "type": "List Layout",
+            "properties": {
+              "label_position": "TOP"
+            },
+            "children": [
+              {
+                "title": "State",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 256,
+                "height": 128,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/Intake/State",
+                  "period": 0.06,
+                  "show_submit_button": false
+                }
+              },
+              {
+                "title": "Extension Position (m)",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 256,
+                "height": 128,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/Intake/Extension Position (m)",
+                  "period": 0.06,
+                  "show_submit_button": false
+                }
+              },
+              {
+                "title": "Extension Target (m)",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 256,
+                "height": 128,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/Intake/Extension Target (m)",
+                  "period": 0.06,
+                  "show_submit_button": false
+                }
+              },
+              {
+                "title": "Roller Velocity (m/s)",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 256,
+                "height": 128,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/Intake/Roller Velocity (mps)",
+                  "period": 0.06,
+                  "show_submit_button": false
+                }
+              },
+              {
+                "title": "Roller Target (m/s)",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 256,
+                "height": 128,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/Intake/Roller Target (mps)",
+                  "period": 0.06,
+                  "show_submit_button": false
+                }
+              },
+              {
+                "title": "Stowed Switch",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 128,
+                "height": 128,
+                "type": "Boolean Box",
+                "properties": {
+                  "topic": "/SmartDashboard/Intake/Stowed Switch Pressed",
+                  "period": 0.06,
+                  "true_color": 4283215696,
+                  "false_color": 4288585374,
+                  "true_icon": "None",
+                  "false_icon": "None"
+                }
+              }
+            ]
+          },
+          {
+            "title": "Indexer",
+            "x": 384.0,
+            "y": 0.0,
+            "width": 384.0,
+            "height": 512.0,
+            "type": "List Layout",
+            "properties": {
+              "label_position": "TOP"
+            },
+            "children": [
+              {
+                "title": "State",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 256,
+                "height": 128,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/Indexer/State",
+                  "period": 0.06,
+                  "show_submit_button": false
+                }
+              },
+              {
+                "title": "Applied Volts",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 256,
+                "height": 128,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/Indexer/Applied Volts",
+                  "period": 0.06,
+                  "show_submit_button": false
+                }
+              },
+              {
+                "title": "Belt Velocity (rps)",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 256,
+                "height": 128,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/Indexer/Belt Velocity (rps)",
+                  "period": 0.06,
+                  "show_submit_button": false
+                }
+              },
+              {
+                "title": "Stator Current (A)",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 256,
+                "height": 128,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/Indexer/Stator Current (A)",
+                  "period": 0.06,
+                  "show_submit_button": false
+                }
+              }
+            ]
+          },
+          {
+            "title": "Kicker",
+            "x": 768.0,
+            "y": 0.0,
+            "width": 384.0,
+            "height": 640.0,
+            "type": "List Layout",
+            "properties": {
+              "label_position": "TOP"
+            },
+            "children": [
+              {
+                "title": "State",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 256,
+                "height": 128,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/Kicker/State",
+                  "period": 0.06,
+                  "show_submit_button": false
+                }
+              },
+              {
+                "title": "Target Surface Speed (m/s)",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 256,
+                "height": 128,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/Kicker/Target Surface Speed (mps)",
+                  "period": 0.06,
+                  "show_submit_button": false
+                }
+              },
+              {
+                "title": "Surface Speed (m/s)",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 256,
+                "height": 128,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/Kicker/Surface Speed (mps)",
+                  "period": 0.06,
+                  "show_submit_button": false
+                }
+              },
+              {
+                "title": "Applied Volts",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 256,
+                "height": 128,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/Kicker/Applied Volts",
+                  "period": 0.06,
+                  "show_submit_button": false
+                }
+              },
+              {
+                "title": "Stator Current (A)",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 256,
+                "height": 128,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/Kicker/Stator Current (A)",
+                  "period": 0.06,
+                  "show_submit_button": false
+                }
+              }
+            ]
+          },
+          {
+            "title": "Shooter",
+            "x": 1152.0,
+            "y": 0.0,
+            "width": 384.0,
+            "height": 640.0,
+            "type": "List Layout",
+            "properties": {
+              "label_position": "TOP"
+            },
+            "children": [
+              {
+                "title": "State",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 256,
+                "height": 128,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/Shooter/State",
+                  "period": 0.06,
+                  "show_submit_button": false
+                }
+              },
+              {
+                "title": "At Speed",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 128,
+                "height": 128,
+                "type": "Boolean Box",
+                "properties": {
+                  "topic": "/SmartDashboard/Shooter/At Speed",
+                  "period": 0.06,
+                  "true_color": 4283215696,
+                  "false_color": 4294198070,
+                  "true_icon": "None",
+                  "false_icon": "None"
+                }
+              },
+              {
+                "title": "Target RPM",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 256,
+                "height": 128,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/Shooter/Target RPM",
+                  "period": 0.06,
+                  "show_submit_button": false
+                }
+              },
+              {
+                "title": "Measured RPM",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 256,
+                "height": 128,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/Shooter/Measured RPM",
+                  "period": 0.06,
+                  "show_submit_button": false
+                }
+              },
+              {
+                "title": "Distance To HUB (m)",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 256,
+                "height": 128,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/Shooter/Distance To Hub (m)",
+                  "period": 0.06,
+                  "show_submit_button": false
+                }
+              },
+              {
+                "title": "Leader Current (A)",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 256,
+                "height": 128,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/Shooter/Leader Stator Current (A)",
+                  "period": 0.06,
+                  "show_submit_button": false
+                }
+              }
+            ]
+          },
+          {
+            "title": "Vision + Aim",
+            "x": 1536.0,
+            "y": 0.0,
+            "width": 384.0,
+            "height": 768.0,
+            "type": "List Layout",
+            "properties": {
+              "label_position": "TOP"
+            },
+            "children": [
+              {
+                "title": "Has Target",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 128,
+                "height": 128,
+                "type": "Boolean Box",
+                "properties": {
+                  "topic": "/SmartDashboard/Vision/HasTarget",
+                  "period": 0.06,
+                  "true_color": 4283215696,
+                  "false_color": 4288585374,
+                  "true_icon": "None",
+                  "false_icon": "None"
+                }
+              },
+              {
+                "title": "Accepted",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 128,
+                "height": 128,
+                "type": "Boolean Box",
+                "properties": {
+                  "topic": "/SmartDashboard/Vision/Accepted",
+                  "period": 0.06,
+                  "true_color": 4283215696,
+                  "false_color": 4288585374,
+                  "true_icon": "None",
+                  "false_icon": "None"
+                }
+              },
+              {
+                "title": "Reject Reason",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 256,
+                "height": 128,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/Vision/RejectReason",
+                  "period": 0.06,
+                  "show_submit_button": false
+                }
+              },
+              {
+                "title": "Tag Count",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 256,
+                "height": 128,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/Vision/TagCount",
+                  "period": 0.06,
+                  "show_submit_button": false
+                }
+              },
+              {
+                "title": "Avg Tag Dist (m)",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 256,
+                "height": 128,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/Vision/AvgTagDistMeters",
+                  "period": 0.06,
+                  "show_submit_button": false
+                }
+              },
+              {
+                "title": "Auto-Aim Active",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 128,
+                "height": 128,
+                "type": "Boolean Box",
+                "properties": {
+                  "topic": "/SmartDashboard/AutoAim/Active",
+                  "period": 0.06,
+                  "true_color": 4283215696,
+                  "false_color": 4288585374,
+                  "true_icon": "None",
+                  "false_icon": "None"
+                }
+              },
+              {
+                "title": "Aim Error (deg)",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 256,
+                "height": 128,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/AutoAim/HeadingErrorDeg",
+                  "period": 0.06,
+                  "show_submit_button": false
+                }
+              },
+              {
+                "title": "Distance To HUB (m)",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 256,
+                "height": 128,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/AutoAim/DistanceToHubMeters",
+                  "period": 0.06,
+                  "show_submit_button": false
+                }
+              }
+            ]
+          }
+        ],
+        "containers": [
+          {
+            "title": "Shooter Measured RPM",
+            "x": 0.0,
+            "y": 640.0,
+            "width": 640.0,
+            "height": 256.0,
+            "type": "Graph",
+            "properties": {
+              "topic": "/SmartDashboard/Shooter/Measured RPM",
+              "period": 0.033,
+              "time_displayed": 10.0,
+              "color": 4278238420,
+              "line_width": 2.0
+            }
+          },
+          {
+            "title": "Kicker Surface Speed",
+            "x": 640.0,
+            "y": 640.0,
+            "width": 640.0,
+            "height": 256.0,
+            "type": "Graph",
+            "properties": {
+              "topic": "/SmartDashboard/Kicker/Surface Speed (mps)",
+              "period": 0.033,
+              "time_displayed": 10.0,
+              "color": 4294951175,
+              "line_width": 2.0
+            }
+          },
+          {
+            "title": "Intake Extension",
+            "x": 1280.0,
+            "y": 768.0,
+            "width": 640.0,
+            "height": 256.0,
+            "type": "Graph",
+            "properties": {
+              "topic": "/SmartDashboard/Intake/Extension Position (m)",
+              "period": 0.033,
+              "time_displayed": 10.0,
+              "color": 4283215696,
+              "line_width": 2.0
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
