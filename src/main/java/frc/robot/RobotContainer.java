@@ -14,6 +14,7 @@ import com.pathplanner.lib.auto.NamedCommands;
 import com.pathplanner.lib.commands.FollowPathCommand;
 
 import edu.wpi.first.math.MathUtil;
+import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Translation2d;
@@ -92,7 +93,8 @@ public class RobotContainer {
 
     public RobotContainer() {
         // Named commands must be registered BEFORE the auto chooser is built so autos can resolve them.
-        NamedCommands.registerCommand("IntakeOn", intake.intake());
+        // IntakeOn also runs the indexer slowly, because the teleop intake-assist trigger is off in autonomous.
+        NamedCommands.registerCommand("IntakeOn", Commands.parallel(intake.intake(), indexer.intakeAssist()));
         NamedCommands.registerCommand("SpinUp", shooter.spinUpForDistance());
         NamedCommands.registerCommand("AimAndShoot", aimAndShootCommand());
 
@@ -172,8 +174,11 @@ public class RobotContainer {
         shooterReady.whileTrue(Commands.parallel(
             indexer.feed(),
             kicker.feed(() -> Kicker.Constants.kSpeedFractionOfShooter * shooter.getTargetSurfaceSpeedMps())));
-        new Trigger(() -> intake.isIntaking() && !shooterReady.getAsBoolean()).whileTrue(indexer.intakeAssist());
-        new Trigger(() -> intake.isDumping() && !shooterReady.getAsBoolean()).whileTrue(indexer.dump());
+        // Teleop only: the running auto requires the indexer (AimAndShoot), so these triggers would cancel it.
+        new Trigger(() -> intake.isIntaking() && !shooterReady.getAsBoolean() && !DriverStation.isAutonomous())
+            .whileTrue(indexer.intakeAssist());
+        new Trigger(() -> intake.isDumping() && !shooterReady.getAsBoolean() && !DriverStation.isAutonomous())
+            .whileTrue(indexer.dump());
 
         drivetrain.registerTelemetry(logger::telemeterize);
     }
