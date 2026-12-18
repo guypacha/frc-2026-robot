@@ -296,6 +296,16 @@ public class Intake extends SubsystemBase {
         return !m_stowedSwitch.get();
     }
 
+    /** True only while the intake command is active and the rollers are commanded inward. */
+    public boolean isIntaking() {
+        return m_state == State.INTAKING && m_rollerTargetMps > 0.0;
+    }
+
+    /** True only while the dump command is active and the rollers are running outward. */
+    public boolean isDumping() {
+        return m_state == State.DUMPING && m_rollerTargetMps < 0.0;
+    }
+
     // ------------------------------------------------------------------ commands
 
     /** Extend and run the rollers inward once past mid-travel. */

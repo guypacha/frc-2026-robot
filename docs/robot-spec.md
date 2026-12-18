@@ -13,7 +13,7 @@ Values marked **TBD** are not decided yet. Code must keep them as clearly named 
 | Drivetrain | Swerve, SDS MK4i, L2 ratio (6.746:1 drive, 150/7 steer, couple 50/14), 4 in wheels |
 | Drive + steer motors | Kraken X60 (TalonFX), Phoenix Pro licensed |
 | Module encoders | CANcoder on each module |
-| Gyro | Pigeon 2.0, CAN ID 30 |
+| Gyro | Pigeon 2.0, CAN ID 40 |
 | Vision | Limelight 3G, network name `limelight`, mount position **TBD** |
 | CAN bus | roboRIO bus `rio` (no CANivore yet) |
 | Theoretical top speed | ~4.73 m/s at 12 V (measure on the real robot) |
@@ -31,7 +31,8 @@ Values marked **TBD** are not decided yet. Code must keep them as clearly named 
 | 11 | Intake roller (leader) |
 | 12 | Intake roller (follower, opposed to 11) |
 | 13 | Intake extension |
-| 30 | Pigeon 2 |
+| 30 | Indexer belt floor |
+| 40 | Pigeon 2 (moved from 30 so the indexer could use 30) |
 
 Swerve IDs 1-8 and 21-24 are a proposal; confirm when wiring. Module encoder offsets must be calibrated in Tuner X.
 
@@ -74,6 +75,26 @@ Swerve IDs 1-8 and 21-24 are a proposal; confirm when wiring. Module encoder off
 
 - Game-piece sensor: none yet.
 - Where FUEL goes after the intake: **TBD** (next mechanism).
+
+## Mechanism: Indexer
+
+**Job:** a belt floor that carries FUEL from the intake/hopper to the kicker.
+
+- Motor: 1x Kraken X60 (TalonFX), CAN 30. Gear ratio 45:1. Sensor: built-in encoder only.
+- Gravity: none (only the weight of the balls on the belt).
+- Control: open-loop voltage (`VoltageOut`), speeds as a fraction of 12 V:
+  - **Feed:** 80% (9.6 V).
+  - **Intake-assist (low):** 30% (3.6 V), confirmed by the user.
+  - **Dump (reverse):** -30% (-3.6 V) while the intake is dumping (L1), confirmed by the user.
+- Positive output = belt moves FUEL toward the kicker. TODO(hardware): verify direction.
+- Neutral mode: brake. Current limit: stator 40 A (placeholder).
+- Driver buttons: **none**. Behavior is automatic:
+  - While the intake is **intaking** (R1 held, rollers running inward): indexer runs at low speed.
+  - While the intake is **dumping** (L1 held, rollers running outward): indexer runs backward at low speed.
+  - **Feed** only when the shooter reports it is at speed. The shooter does not exist yet, so the code exposes a `feed()` command and a "shooter ready" condition that the shooter will provide later; until then feeding never happens.
+  - Otherwise: stopped.
+- Telemetry: applied voltage, belt velocity (motor rps / 45), current, state (STOPPED / INTAKE_ASSIST / DUMPING / FEEDING).
+- Simulation: `DCMotorSim` (Kraken X60, 45:1, small inertia).
 
 ## Vision: Limelight 3G
 
