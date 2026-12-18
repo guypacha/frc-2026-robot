@@ -32,6 +32,7 @@ Values marked **TBD** are not decided yet. Code must keep them as clearly named 
 | 12 | Intake roller (follower, opposed to 11) |
 | 13 | Intake extension |
 | 30 | Indexer belt floor |
+| 31 | Kicker (placeholder ID, user did not give one) |
 | 40 | Pigeon 2 (moved from 30 so the indexer could use 30) |
 
 Swerve IDs 1-8 and 21-24 are a proposal; confirm when wiring. Module encoder offsets must be calibrated in Tuner X.
@@ -95,6 +96,19 @@ Swerve IDs 1-8 and 21-24 are a proposal; confirm when wiring. Module encoder off
   - Otherwise: stopped.
 - Telemetry: applied voltage, belt velocity (motor rps / 45), current, state (STOPPED / INTAKE_ASSIST / DUMPING / FEEDING).
 - Simulation: `DCMotorSim` (Kraken X60, 45:1, small inertia).
+
+## Mechanism: Kicker
+
+**Job:** feeds FUEL from the indexer into the shooter at high speed.
+
+- Motor: 1x Kraken X60 (TalonFX), CAN **31 (placeholder, TODO(hardware))**. Gear ratio 1.5:1. Sensor: built-in encoder only.
+- Control: open-loop voltage. **Max (12 V) only while the shooter is at its target speed**; otherwise stopped.
+- Runs together with the indexer's feed (both use the same "shooter ready" condition). The shooter doesn't exist yet, so the condition is a placeholder that is always false.
+- Positive output = FUEL goes into the shooter. TODO(hardware): verify direction.
+- Neutral mode: coast (it's a roller). Current limit: stator 60 A, supply 40 A (placeholders).
+- Driver buttons: none.
+- Telemetry: applied volts, roller velocity (rps), stator current, state (STOPPED / FEEDING).
+- Simulation: `DCMotorSim` (Kraken X60, 1.5:1, small inertia).
 
 ## Vision: Limelight 3G
 
