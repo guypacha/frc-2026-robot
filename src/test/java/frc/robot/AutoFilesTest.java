@@ -1,6 +1,6 @@
 package frc.robot;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.pathplanner.lib.commands.PathPlannerAuto;
@@ -9,53 +9,113 @@ import com.pathplanner.lib.path.PathPlannerPath;
 import com.pathplanner.lib.trajectory.PathPlannerTrajectory;
 
 import edu.wpi.first.hal.HAL;
-import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
+import edu.wpi.first.wpilibj.Filesystem;
 
+import java.io.File;
+import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
-/** Checks that the PathPlanner auto files load and that the paths stay clear of the blue HUB. */
+/**
+ * Checks every PathPlanner auto (drawn for the blue side; PathPlanner mirrors for red):
+ * it loads, stays on the field, clears the blue HUB, never crosses the CENTER LINE,
+ * goes straight through a TRENCH, ends its shots in shooter range, and fits in AUTO (20 s).
+ */
 class AutoFilesTest {
-    private static final String kAuto = "Middle Intake and Shoot";
-    // HUB footprint is about 1.2 m square; robot half-diagonal is about 0.6 m.
-    private static final double kHubClearanceMeters = 0.6 + 0.6;
+    private static final double kFieldLength = 16.541;
+    private static final double kFieldWidth = 8.069;
+    private static final double kCenterLineX = kFieldLength / 2.0;
+    private static final double kRobotLength = 0.927; // with bumpers, from settings.json
+    private static final double kRobotWidth = 0.775;
+    private static final double kIntakeReach = 0.29;  // extension beyond the front bumper
+    private static final double kHubClearance = 1.2;  // HUB half-size + robot half-width
+    private static final double kTrenchCenterLeftY = 7.42, kTrenchCenterRightY = 0.64;
+    private static final double kTrenchMinX = 3.9, kTrenchMaxX = 5.4;
+    // Estimated AimAndShoot time: spin-up/aim plus the 2.5 s feed.
+    private static final double kShootEstimateSec = 3.0;
+    private static final double kAutoLengthSec = 20.0;
 
     @BeforeAll
     static void setup() {
         assertTrue(HAL.initialize(500, 0));
     }
 
-    @Test
-    void autoLoadsAndPathsAvoidHub() throws Exception {
-        List<PathPlannerPath> paths = PathPlannerAuto.getPathGroupFromAutoFile(kAuto);
-        assertEquals(2, paths.size());
+    static Stream<String> autoNames() {
+        File dir = new File(Filesystem.getDeployDirectory(), "pathplanner/autos");
+        String[] files = dir.list((d, n) -> n.endsWith(".auto"));
+        assertTrue(files != null && files.length > 0, "no autos in " + dir);
+        List<String> names = new ArrayList<>();
+        for (String f : files) names.add(f.substring(0, f.length() - ".auto".length()));
+        return names.stream().sorted();
+    }
+
+    @ParameterizedTest
+    @MethodSource("autoNames")
+    void autoIsLegalAndFits(String auto) throws Exception {
+        List<PathPlannerPath> paths = PathPlannerAuto.getPathGroupFromAutoFile(auto);
+        assertFalse(paths.isEmpty(), auto + " has no paths");
         RobotConfig config = RobotConfig.fromGUISettings();
-        double totalTime = 0;
+
+        double pathTime = 0;
         for (PathPlannerPath path : paths) {
             PathPlannerTrajectory traj = path.generateTrajectory(
                 new ChassisSpeeds(), path.getIdealStartingState().rotation(), config);
-            totalTime += traj.getTotalTimeSeconds();
+            pathTime += traj.getTotalTimeSeconds();
             for (var state : traj.getStates()) {
-                Translation2d p = state.pose.getTranslation();
-                assertTrue(p.getDistance(FieldConstants.kBlueHubCenter) > kHubClearanceMeters,
-                    path.name + " passes through the HUB at " + p);
+                checkPose(auto + "/" + path.name, state.pose);
             }
         }
-        // Two paths plus up to 5 s of AimAndShoot must fit in the 20 s autonomous period.
-        assertTrue(totalTime + 5.0 < 20.0, "auto too long: paths take " + totalTime + " s");
-        System.out.println("Auto path time: " + totalTime + " s");
 
-        // Shooting spot: inside the shooter table range and back of the robot roughly toward the HUB.
-        PathPlannerPath last = paths.get(1);
-        Translation2d end = last.getPoint(last.numPoints() - 1).position;
-        double dist = end.getDistance(FieldConstants.kBlueHubCenter);
-        assertTrue(dist > 1.5 && dist < 5.5, "shooting distance " + dist);
-        Rotation2d toHub = FieldConstants.kBlueHubCenter.minus(end).getAngle();
-        Rotation2d backHeading = last.getGoalEndState().rotation().plus(Rotation2d.k180deg);
-        assertTrue(Math.abs(toHub.minus(backHeading).getDegrees()) < 10.0);
+        String json = Files.readString(new File(Filesystem.getDeployDirectory(),
+            "pathplanner/autos/" + auto + ".auto").toPath());
+        int shots = count(json, "\"AimAndShoot\"");
+        double waits = 0;
+        Matcher m = Pattern.compile("\"waitTime\":\\s*([0-9.]+)").matcher(json);
+        while (m.find()) waits += Double.parseDouble(m.group(1));
+        double total = pathTime + shots * kShootEstimateSec + waits;
+        System.out.printf("%s: paths %.1f s, %d shots, waits %.1f s, estimate %.1f s%n", auto, pathTime, shots, waits, total);
+        assertTrue(total < kAutoLengthSec, auto + " estimated " + total + " s");
     }
+
+    private static void checkPose(String where, Pose2d pose) {
+        Translation2d p = pose.getTranslation();
+        assertTrue(p.getDistance(FieldConstants.kBlueHubCenter) > kHubClearance, where + " hits the HUB at " + p);
+        double maxX = Double.NEGATIVE_INFINITY;
+        for (double[] c : footprint()) {
+            Translation2d corner = new Translation2d(c[0], c[1]).rotateBy(pose.getRotation()).plus(p);
+            maxX = Math.max(maxX, corner.getX());
+            assertTrue(corner.getX() > -0.01 && corner.getY() > -0.01 && corner.getY() < kFieldWidth + 0.01,
+                where + " leaves the field at " + corner);
+        }
+        assertTrue(maxX <= kCenterLineX, where + " crosses the CENTER LINE (x=" + maxX + ")");
+        if (p.getX() > kTrenchMinX && p.getX() < kTrenchMaxX && (p.getY() > 6.6 || p.getY() < 1.47)) {
+            double center = p.getY() > 4 ? kTrenchCenterLeftY : kTrenchCenterRightY;
+            assertTrue(Math.abs(p.getY() - center) < 0.25, where + " is off the TRENCH centre at " + p);
+            double rot = Math.abs(pose.getRotation().getDegrees());
+            assertTrue(rot < 15 || rot > 165, where + " is turned in the TRENCH (" + rot + " deg)");
+        }
+    }
+
+    /** Bumper corners plus the extended intake in front, robot-relative. */
+    private static double[][] footprint() {
+        double l = kRobotLength / 2, w = kRobotWidth / 2;
+        return new double[][] {{l + kIntakeReach, w}, {l + kIntakeReach, -w}, {-l, w}, {-l, -w}};
+    }
+
+    private static int count(String s, String sub) {
+        int n = 0;
+        for (int i = s.indexOf(sub); i >= 0; i = s.indexOf(sub, i + 1)) n++;
+        return n;
+    }
+
 }

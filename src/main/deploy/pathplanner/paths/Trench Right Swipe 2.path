@@ -1,0 +1,141 @@
+{
+  "version": "2025.0",
+  "waypoints": [
+    {
+      "anchor": {
+        "x": 2.7,
+        "y": 1.569
+      },
+      "prevControl": null,
+      "nextControl": {
+        "x": 3.0,
+        "y": 0.869
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 3.7,
+        "y": 0.649
+      },
+      "prevControl": {
+        "x": 3.1,
+        "y": 0.649
+      },
+      "nextControl": {
+        "x": 4.6,
+        "y": 0.649
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 6.4,
+        "y": 0.649
+      },
+      "prevControl": {
+        "x": 5.7,
+        "y": 0.649
+      },
+      "nextControl": {
+        "x": 7.0,
+        "y": 0.649
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 7.3,
+        "y": 3.769
+      },
+      "prevControl": {
+        "x": 7.3,
+        "y": 2.669
+      },
+      "nextControl": {
+        "x": 7.3,
+        "y": 4.469
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 7.3,
+        "y": 5.769
+      },
+      "prevControl": {
+        "x": 7.3,
+        "y": 5.069
+      },
+      "nextControl": null,
+      "isLocked": false,
+      "linkedName": null
+    }
+  ],
+  "rotationTargets": [
+    {
+      "waypointRelativePos": 0.6,
+      "rotationDegrees": -0.0
+    },
+    {
+      "waypointRelativePos": 1.0,
+      "rotationDegrees": -0.0
+    },
+    {
+      "waypointRelativePos": 2.0,
+      "rotationDegrees": -0.0
+    }
+  ],
+  "constraintZones": [
+    {
+      "name": "Slow sweep",
+      "minWaypointRelativePos": 3.0,
+      "maxWaypointRelativePos": 4.0,
+      "constraints": {
+        "maxVelocity": 2.0,
+        "maxAcceleration": 2.5,
+        "maxAngularVelocity": 540,
+        "maxAngularAcceleration": 720,
+        "nominalVoltage": 12.0,
+        "unlimited": false
+      }
+    }
+  ],
+  "pointTowardsZones": [],
+  "eventMarkers": [
+    {
+      "name": "Intake",
+      "waypointRelativePos": 2.5,
+      "endWaypointRelativePos": 4.0,
+      "command": {
+        "type": "named",
+        "data": {
+          "name": "IntakeOn"
+        }
+      }
+    }
+  ],
+  "globalConstraints": {
+    "maxVelocity": 4.2,
+    "maxAcceleration": 5.0,
+    "maxAngularVelocity": 540,
+    "maxAngularAcceleration": 720,
+    "nominalVoltage": 12.0,
+    "unlimited": false
+  },
+  "goalEndState": {
+    "velocity": 0,
+    "rotation": 90.0
+  },
+  "reversed": false,
+  "folder": "Trench Right",
+  "idealStartingState": {
+    "velocity": 0,
+    "rotation": -128.0
+  },
+  "useDefaultConstraints": false
+}
