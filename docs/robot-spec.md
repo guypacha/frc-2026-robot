@@ -110,7 +110,7 @@ All IDs are proposals; set them in Tuner X when wiring. Module encoder offsets m
 
 - Motor: 1x Kraken X60 (TalonFX), CAN **21**. Gear ratio 1.5:1. Sensor: built-in encoder only.
 - Wheels: 2 in diameter. Control: velocity closed loop (`VelocityVoltage` with FOC) in wheel surface speed (m/s). **Target = 80% of the shooter's current target surface speed**, only while the shooter is at its target speed; otherwise stopped.
-- Hardware limit: at 1.5:1 the kicker tops out at about 10.6 m/s surface speed (commands are clamped to 90% of that, with a driver-station warning). 80% of the shooter is about 8 m/s at 2500 rpm but about 13 m/s at 4100 rpm, so longer shots will be clamped. A faster ratio (e.g. 1:1, about 16 m/s) is needed to keep up.
+- Hardware limit: at 1.5:1 the kicker tops out at about 10.6 m/s surface speed 80% of the shooter is about 8 m/s at 2500 rpm but about 13 m/s at 4100 rpm. **When the target is above ~90% of the max, the kicker just runs at full speed (12 V)** (user rule, 2026-12-18), with a one-time driver-station warning. A faster ratio (e.g. 1:1, about 16 m/s) is needed to keep up.
 - Runs together with the indexer's feed (both use the same "shooter ready" condition). The shooter doesn't exist yet, so the condition is a placeholder that is always false.
 - Positive output = FUEL goes into the shooter. TODO(hardware): verify direction.
 - Neutral mode: coast (it's a roller). Current limit: stator 60 A, supply 40 A (placeholders).
