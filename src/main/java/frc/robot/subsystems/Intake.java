@@ -29,7 +29,12 @@ import edu.wpi.first.wpilibj.simulation.DIOSim;
 import edu.wpi.first.wpilibj.simulation.ElevatorSim;
 import edu.wpi.first.wpilibj.simulation.FlywheelSim;
 import edu.wpi.first.wpilibj.simulation.RoboRioSim;
+import edu.wpi.first.wpilibj.smartdashboard.Mechanism2d;
+import edu.wpi.first.wpilibj.smartdashboard.MechanismLigament2d;
+import edu.wpi.first.wpilibj.smartdashboard.MechanismRoot2d;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import edu.wpi.first.wpilibj.util.Color;
+import edu.wpi.first.wpilibj.util.Color8Bit;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 
@@ -118,6 +123,17 @@ public class Intake extends SubsystemBase {
         public static final double kSimSwitchPressedMeters = 0.002;
         // TODO(hardware): roller inertia is a guess.
         public static final double kSimRollerInertiaKgM2 = 0.001;
+
+        // ---- Visualization (Mechanism2d, side view, meters) ----
+        public static final double kVizWidthMeters = 1.0;
+        public static final double kVizHeightMeters = 0.5;
+        /** Where the extension starts inside the frame, and its length when stowed. */
+        public static final double kVizRootXMeters = 0.25;
+        public static final double kVizRootYMeters = 0.15;
+        public static final double kVizStowedLengthMeters = 0.15;
+        public static final double kVizRollerRadiusMeters = kRollerDiameterMeters / 2.0;
+        // TODO(hardware): drawn flat; tilt it once the slope angle is known.
+        public static final double kVizSlopeDegrees = 0.0;
     }
 
     private enum State {
@@ -150,6 +166,13 @@ public class Intake extends SubsystemBase {
     private double m_lastRollerTargetMps = 0.0; // direction memory for stow()
     private boolean m_lastSwitchPressed = false;
     private State m_state = State.STOWED;
+
+    // ---- Visualization ----
+    private final Mechanism2d m_mechanism =
+        new Mechanism2d(Constants.kVizWidthMeters, Constants.kVizHeightMeters);
+    private final MechanismLigament2d m_extensionLigament;
+    private final MechanismLigament2d m_rollerLigament;
+    private double m_rollerVizAngleDeg = 0.0;
 
     // ---- Simulation ----
     private final TalonFXSimState m_extensionSim = m_extension.getSimState();
@@ -190,6 +213,16 @@ public class Intake extends SubsystemBase {
             m_switchSim = new DIOSim(m_stowedSwitch);
             m_switchSim.setValue(false); // pressed at 0 m
         }
+
+        MechanismRoot2d root = m_mechanism.getRoot(
+            "IntakeRoot", Constants.kVizRootXMeters, Constants.kVizRootYMeters);
+        m_extensionLigament = root.append(new MechanismLigament2d(
+            "Extension", Constants.kVizStowedLengthMeters, -Constants.kVizSlopeDegrees,
+            8, new Color8Bit(Color.kOrange)));
+        // A short spoke at the end of the extension that spins with the rollers.
+        m_rollerLigament = m_extensionLigament.append(new MechanismLigament2d(
+            "Roller", Constants.kVizRollerRadiusMeters * 2.0, 90, 6, new Color8Bit(Color.kGray)));
+        SmartDashboard.putData("Intake/Mechanism", m_mechanism);
 
         // Assume stowed at boot.
         m_extension.setPosition(0.0);
@@ -360,6 +393,19 @@ public class Intake extends SubsystemBase {
         SmartDashboard.putNumber("Intake/Roller Target (mps)", m_rollerTargetMps);
         SmartDashboard.putBoolean("Intake/Stowed Switch Pressed", switchPressed);
         SmartDashboard.putString("Intake/State", m_state.name());
+
+        updateVisualization();
+    }
+
+    /** Extension length follows the measured position; the roller spoke spins at the measured speed. */
+    private void updateVisualization() {
+        m_extensionLigament.setLength(Constants.kVizStowedLengthMeters + m_extensionPositionMeters);
+        // Surface speed (m/s) -> roller angular speed (deg/s), slowed 10x so the spin is visible.
+        double degPerSec = Math.toDegrees(m_rollerVelocityMps / Constants.kVizRollerRadiusMeters) / 10.0;
+        m_rollerVizAngleDeg = (m_rollerVizAngleDeg + degPerSec * 0.020) % 360.0;
+        m_rollerLigament.setAngle(m_rollerVizAngleDeg);
+        Color roller = m_rollerTargetMps > 0 ? Color.kGreen : m_rollerTargetMps < 0 ? Color.kRed : Color.kGray;
+        m_rollerLigament.setColor(new Color8Bit(roller));
     }
 
     @Override
