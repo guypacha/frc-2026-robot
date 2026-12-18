@@ -5,6 +5,7 @@ import com.ctre.phoenix6.StatusCode;
 import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.controls.VelocityVoltage;
+import com.ctre.phoenix6.controls.VoltageOut;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
@@ -49,6 +50,8 @@ public class Kicker extends SubsystemBase {
             kMotorFreeSpeedRps * Math.PI * kWheelDiameterMeters / kGearRatio;
         /** Highest surface speed we will command, m/s. */
         public static final double kMaxCommandSurfaceSpeedMps = kUsableFraction * kMaxSurfaceSpeedMps;
+        /** When the requested speed is out of reach, run flat out (user's rule). */
+        public static final double kFullSpeedVolts = 12.0;
 
         // TODO(hardware): placeholder Slot0 gains, tune on the robot. Units: volts per (m/s).
         public static final double kS = 0.1;
@@ -73,6 +76,7 @@ public class Kicker extends SubsystemBase {
 
     private final TalonFX m_motor = new TalonFX(Constants.kMotorId);
     private final VelocityVoltage m_velocityRequest = new VelocityVoltage(0).withEnableFOC(true);
+    private final VoltageOut m_fullSpeedRequest = new VoltageOut(Constants.kFullSpeedVolts).withEnableFOC(true);
 
     private final StatusSignal<AngularVelocity> m_velocity = m_motor.getVelocity();
     private final StatusSignal<Current> m_statorCurrent = m_motor.getStatorCurrent();
@@ -135,16 +139,22 @@ public class Kicker extends SubsystemBase {
      */
     public Command feed(DoubleSupplier targetSurfaceSpeedMps) {
         return runEnd(() -> {
-            double requested = targetSurfaceSpeedMps.getAsDouble();
-            double target = Math.max(0.0, Math.min(requested, Constants.kMaxCommandSurfaceSpeedMps));
-            boolean clamped = requested > Constants.kMaxCommandSurfaceSpeedMps;
-            if (clamped && !m_clamping) {
+            double requested = Math.max(0.0, targetSurfaceSpeedMps.getAsDouble());
+            boolean outOfReach = requested > Constants.kMaxCommandSurfaceSpeedMps;
+            if (outOfReach && !m_clamping) {
                 DriverStation.reportWarning(
-                    "Kicker: requested " + requested + " m/s exceeds max "
-                        + Constants.kMaxCommandSurfaceSpeedMps + " m/s; clamping", false);
+                    "Kicker: requested " + requested + " m/s is above the reachable "
+                        + Constants.kMaxCommandSurfaceSpeedMps + " m/s; running at full speed", false);
             }
-            m_clamping = clamped;
-            drive(target, State.FEEDING);
+            m_clamping = outOfReach;
+            if (outOfReach) {
+                // User's rule: if the 80% target can't be reached, just run at full speed.
+                m_state = State.FEEDING;
+                m_targetSurfaceSpeedMps = Constants.kMaxSurfaceSpeedMps;
+                m_motor.setControl(m_fullSpeedRequest);
+            } else {
+                drive(requested, State.FEEDING);
+            }
         }, () -> m_clamping = false).withName("Kicker.feed");
     }
 
