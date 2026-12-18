@@ -46,6 +46,8 @@ class AutoFilesTest {
     // Estimated AimAndShoot time: spin-up/aim plus the 2.5 s feed.
     private static final double kShootEstimateSec = 3.0;
     private static final double kAutoLengthSec = 20.0;
+    // ShootOnMove overlaps the drive back; budget the part of the feed that can run after the path stops.
+    private static final double kMovingShotExtraSec = 2.0;
 
     @BeforeAll
     static void setup() {
@@ -94,10 +96,11 @@ class AutoFilesTest {
         String json = Files.readString(new File(Filesystem.getDeployDirectory(),
             "pathplanner/autos/" + auto + ".auto").toPath());
         int shots = count(json, "\"AimAndShoot\"");
+        int movingShots = count(json, "\"ShootOnMove\"");
         double waits = 0;
         Matcher m = Pattern.compile("\"waitTime\":\\s*([0-9.]+)").matcher(json);
         while (m.find()) waits += Double.parseDouble(m.group(1));
-        double total = pathTime + shots * kShootEstimateSec + waits;
+        double total = pathTime + shots * kShootEstimateSec + movingShots * kMovingShotExtraSec + waits;
         System.out.printf("%s: paths %.1f s, %d shots, waits %.1f s, estimate %.1f s%n", auto, pathTime, shots, waits, total);
         assertTrue(total < kAutoLengthSec, auto + " estimated " + total + " s");
     }
@@ -119,6 +122,17 @@ class AutoFilesTest {
             double rot = Math.abs(pose.getRotation().getDegrees());
             assertTrue(rot < 15 || rot > 165, where + " is turned in the TRENCH (" + rot + " deg)");
         }
+    }
+
+    /** Team rule: shoot-on-the-move is used in exactly one auto; all others stop and shoot. */
+    @org.junit.jupiter.api.Test
+    void shootOnMoveOnlyInOneAuto() throws Exception {
+        File dir = new File(Filesystem.getDeployDirectory(), "pathplanner/autos");
+        List<String> users = new ArrayList<>();
+        for (File f : dir.listFiles((d, n) -> n.endsWith(".auto"))) {
+            if (Files.readString(f.toPath()).contains("\"ShootOnMove\"")) users.add(f.getName());
+        }
+        org.junit.jupiter.api.Assertions.assertEquals(List.of("Middle Intake Shoot On Move.auto"), users);
     }
 
     /** Bumper corners plus the extended intake in front, robot-relative. */
