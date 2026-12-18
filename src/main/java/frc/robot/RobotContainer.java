@@ -12,7 +12,12 @@ import com.ctre.phoenix6.swerve.SwerveRequest;
 import com.pathplanner.lib.auto.AutoBuilder;
 import com.pathplanner.lib.commands.FollowPathCommand;
 
+import edu.wpi.first.math.MathUtil;
+import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.math.geometry.Translation2d;
+import edu.wpi.first.networktables.NetworkTableInstance;
+import edu.wpi.first.networktables.StructPublisher;
 import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
@@ -24,6 +29,7 @@ import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine.Direction;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 import frc.robot.subsystems.Intake;
+import frc.robot.subsystems.Vision;
 
 public class RobotContainer {
     private double MaxSpeed = 1.0 * TunerConstants.kSpeedAt12Volts.in(MetersPerSecond); // kSpeedAt12Volts desired top speed
@@ -33,16 +39,37 @@ public class RobotContainer {
     private final SwerveRequest.FieldCentric drive = new SwerveRequest.FieldCentric()
             .withDeadband(MaxSpeed * 0.1).withRotationalDeadband(MaxAngularRate * 0.1) // Add a 10% deadband
             .withDriveRequestType(DriveRequestType.OpenLoopVoltage); // Use open-loop control for drive motors
+    // HUB auto-aim: same open-loop drive and translation deadband as `drive`; the heading is PID-locked.
+    private final SwerveRequest.FieldCentricFacingAngle aimDrive = new SwerveRequest.FieldCentricFacingAngle()
+            .withDeadband(MaxSpeed * 0.1)
+            .withDriveRequestType(DriveRequestType.OpenLoopVoltage)
+            // Stick velocities stay in the operator perspective (same as `drive`), but the target heading
+            // is given in the blue-origin field frame (matches drivetrain pose and AprilTag layout).
+            .withForwardPerspective(SwerveRequest.ForwardPerspectiveValue.OperatorPerspective)
+            .withTargetDirectionPerspective(SwerveRequest.TargetDirectionPerspectiveValue.BlueAlliance);
     private final SwerveRequest.SwerveDriveBrake brake = new SwerveRequest.SwerveDriveBrake();
     private final SwerveRequest.PointWheelsAt point = new SwerveRequest.PointWheelsAt();
     private final SwerveRequest.RobotCentric forwardStraight = new SwerveRequest.RobotCentric()
             .withDriveRequestType(DriveRequestType.OpenLoopVoltage);
+
+    // Which robot side faces the HUB, as a rotation from robot front. 0 = front.
+    // TODO(hardware): set once the shooter location is decided (shooter TBD).
+    private static final Rotation2d kAimRobotSideOffset = Rotation2d.kZero;
+    // TODO(tune): placeholder heading PID gains (output rad/s per rad of error).
+    private static final double kAimHeadingKP = 7.0;
+    private static final double kAimHeadingKI = 0.0;
+    private static final double kAimHeadingKD = 0.2;
+
+    private final StructPublisher<Pose2d> hubPosePublisher = NetworkTableInstance.getDefault()
+            .getStructTopic("AutoAim/HubPose", Pose2d.struct).publish();
 
     private final Telemetry logger = new Telemetry(MaxSpeed);
 
     private final CommandPS5Controller joystick = new CommandPS5Controller(0);
 
     public final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
+    @SuppressWarnings("unused") // Vision runs from its periodic(); no commands need it yet
+    private final Vision vision = new Vision(drivetrain);
     private final Intake intake = new Intake();
 
     /* Path follower */
@@ -69,6 +96,18 @@ public class RobotContainer {
                     .withRotationalRate(-joystick.getRightX() * MaxAngularRate) // Drive counterclockwise with negative X (left)
             )
         );
+
+        // Hold L2: keep driving with the left stick while the robot heading is locked on the alliance HUB.
+        // (L2 is not used by any other binding.)
+        aimDrive.HeadingController.setPID(kAimHeadingKP, kAimHeadingKI, kAimHeadingKD);
+        // FieldCentricFacingAngle already enables continuous input over -pi..pi; set it explicitly anyway.
+        aimDrive.HeadingController.enableContinuousInput(-Math.PI, Math.PI);
+        joystick.L2().whileTrue(
+            drivetrain.applyRequest(this::aimAtHub)
+                .beforeStarting(() -> SmartDashboard.putBoolean("AutoAim/Active", true))
+                .finallyDo(() -> SmartDashboard.putBoolean("AutoAim/Active", false))
+        );
+        SmartDashboard.putBoolean("AutoAim/Active", false);
 
         // Idle while the robot is disabled. This ensures the configured
         // neutral mode is applied to the drive motors while disabled.
@@ -104,6 +143,27 @@ public class RobotContainer {
         joystick.L1().and(joystick.R1().negate()).whileTrue(intake.dump());
 
         drivetrain.registerTelemetry(logger::telemeterize);
+    }
+
+    /** Builds the aim request: left-stick translation, heading locked so the aim side faces the HUB. */
+    private SwerveRequest aimAtHub() {
+        Translation2d hub = FieldConstants.getAllianceHubCenter();
+        hubPosePublisher.set(new Pose2d(hub, Rotation2d.kZero));
+
+        Pose2d robot = drivetrain.getState().Pose; // blue-origin field frame
+        Translation2d toHub = hub.minus(robot.getTranslation());
+        // Field angle from robot to HUB, minus the side offset so that side (not necessarily the front) faces it.
+        Rotation2d target = toHub.getAngle().minus(kAimRobotSideOffset);
+
+        SmartDashboard.putNumber("AutoAim/TargetHeadingDeg", target.getDegrees());
+        SmartDashboard.putNumber("AutoAim/HeadingErrorDeg",
+            MathUtil.inputModulus(target.minus(robot.getRotation()).getDegrees(), -180, 180));
+        SmartDashboard.putNumber("AutoAim/DistanceToHubMeters", toHub.getNorm());
+
+        return aimDrive
+            .withVelocityX(-joystick.getLeftY() * MaxSpeed)
+            .withVelocityY(-joystick.getLeftX() * MaxSpeed)
+            .withTargetDirection(target);
     }
 
     public Command getAutonomousCommand() {
