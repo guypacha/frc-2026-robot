@@ -311,7 +311,7 @@
             "y": 512.0,
             "width": 384.0,
             "height": 128.0,
-            "type": "Dropdown Chooser",
+            "type": "ComboBox Chooser",
             "properties": {
               "topic": "/SmartDashboard/Auto Mode",
               "period": 0.033,
