@@ -6,6 +6,8 @@ package frc.robot;
 
 import static edu.wpi.first.units.Units.*;
 
+import java.util.function.BooleanSupplier;
+
 import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 
@@ -24,10 +26,12 @@ import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.wpilibj2.command.button.CommandPS5Controller;
 import edu.wpi.first.wpilibj2.command.button.RobotModeTriggers;
+import edu.wpi.first.wpilibj2.command.button.Trigger;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine.Direction;
 
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
+import frc.robot.subsystems.Indexer;
 import frc.robot.subsystems.Intake;
 import frc.robot.subsystems.Vision;
 
@@ -71,6 +75,7 @@ public class RobotContainer {
     @SuppressWarnings("unused") // Vision runs from its periodic(); no commands need it yet
     private final Vision vision = new Vision(drivetrain);
     private final Intake intake = new Intake();
+    private final Indexer indexer = new Indexer();
 
     /* Path follower */
     private final SendableChooser<Command> autoChooser;
@@ -141,6 +146,13 @@ public class RobotContainer {
         // Intake: R1 extends and intakes (wins over L1); L1 alone extends and dumps.
         joystick.R1().whileTrue(intake.intake());
         joystick.L1().and(joystick.R1().negate()).whileTrue(intake.dump());
+
+        // Indexer: no driver buttons, fully automatic.
+        // Placeholder: the shooter subsystem will supply "at speed" later. Until then feeding never happens.
+        BooleanSupplier shooterReady = () -> false;
+        // Feed wins over intake-assist (both require the indexer, so intake-assist is gated off while feeding).
+        new Trigger(shooterReady).whileTrue(indexer.feed());
+        new Trigger(() -> intake.isIntaking() && !shooterReady.getAsBoolean()).whileTrue(indexer.intakeAssist());
 
         drivetrain.registerTelemetry(logger::telemeterize);
     }
