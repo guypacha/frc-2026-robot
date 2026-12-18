@@ -32,8 +32,7 @@ public class Kicker extends SubsystemBase {
     public static final class Constants {
         private Constants() {}
 
-        // TODO(hardware): CAN ID 31 is a placeholder.
-        public static final int kMotorId = 31;
+        public static final int kMotorId = 21;
         public static final double kGearRatio = 1.5; // motor : kicker roller
 
         public static final double kFeedVolts = 12.0;

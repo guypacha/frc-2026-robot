@@ -1,0 +1,245 @@
+package frc.robot.subsystems;
+
+import java.util.function.DoubleSupplier;
+
+import com.ctre.phoenix6.BaseStatusSignal;
+import com.ctre.phoenix6.StatusCode;
+import com.ctre.phoenix6.StatusSignal;
+import com.ctre.phoenix6.configs.TalonFXConfiguration;
+import com.ctre.phoenix6.controls.Follower;
+import com.ctre.phoenix6.controls.NeutralOut;
+import com.ctre.phoenix6.controls.VelocityVoltage;
+import com.ctre.phoenix6.hardware.TalonFX;
+import com.ctre.phoenix6.signals.InvertedValue;
+import com.ctre.phoenix6.signals.MotorAlignmentValue;
+import com.ctre.phoenix6.signals.NeutralModeValue;
+import com.ctre.phoenix6.sim.TalonFXSimState;
+
+import edu.wpi.first.math.filter.Debouncer;
+import edu.wpi.first.math.interpolation.InterpolatingDoubleTreeMap;
+import edu.wpi.first.math.system.plant.DCMotor;
+import edu.wpi.first.math.system.plant.LinearSystemId;
+import edu.wpi.first.units.measure.AngularVelocity;
+import edu.wpi.first.units.measure.Current;
+import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.RobotBase;
+import edu.wpi.first.wpilibj.simulation.FlywheelSim;
+import edu.wpi.first.wpilibj.simulation.RoboRioSim;
+import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import edu.wpi.first.wpilibj2.command.Command;
+import edu.wpi.first.wpilibj2.command.SubsystemBase;
+
+/**
+ * Shooter flywheel: 4 Kraken X60 in two gearboxes, speed set from the distance to the HUB.
+ * See docs/robot-spec.md, "Mechanism: Shooter".
+ */
+public class Shooter extends SubsystemBase {
+
+    public static final class Constants {
+        private Constants() {}
+
+        // ---- CAN ----
+        public static final int kLeaderId = 31;
+        public static final int kGearboxAFollowerId = 32; // aligned with the leader
+        public static final int kGearboxBFollowerAId = 33; // opposed (gearbox mounted inverted)
+        public static final int kGearboxBFollowerBId = 34; // opposed
+
+        // TODO(hardware): verify the leader direction (positive = shoots out the back); flip if not.
+        public static final InvertedValue kLeaderInverted = InvertedValue.CounterClockwise_Positive;
+
+        /** Motor : wheel. Spec: 1:1. */
+        public static final double kGearRatio = 1.0;
+        public static final double kWheelDiameterMeters = 0.0762; // 3 in
+
+        // ---- Current limits (spec: placeholders) ----
+        public static final double kStatorLimitAmps = 80.0;
+        public static final double kSupplyLimitAmps = 50.0;
+
+        // ---- Velocity gains (TODO(hardware): placeholders, tune on the robot; units are volts per rps) ----
+        public static final double kS = 0.1;
+        public static final double kVVoltsPerRps = 0.12; // ~12 V at 100 rps (Kraken free speed)
+        public static final double kP = 0.1;
+
+        // ---- Distance (m) -> flywheel rpm table (spec placeholders, tune on the robot) ----
+        public static final double[][] kDistanceToRpm = {
+            {1.5, 2500.0},
+            {2.5, 2900.0},
+            {3.5, 3300.0},
+            {4.5, 3700.0},
+            {5.5, 4100.0},
+        };
+        /** Clamped (not extrapolated) outside the table. */
+        public static final InterpolatingDoubleTreeMap kRpmTable = buildTable();
+
+        private static InterpolatingDoubleTreeMap buildTable() {
+            InterpolatingDoubleTreeMap map = new InterpolatingDoubleTreeMap();
+            for (double[] row : kDistanceToRpm) {
+                map.put(row[0], row[1]);
+            }
+            return map;
+        }
+
+        // ---- At speed ----
+        public static final double kToleranceFraction = 0.03;
+        public static final double kMinToleranceRpm = 50.0;
+        public static final double kAtSpeedDebounceSeconds = 0.1;
+
+        // ---- Simulation ----
+        // TODO(hardware): inertia is a guess for a 3 in wheel stack.
+        public static final double kSimInertiaKgM2 = 0.004;
+        public static final double kSimPeriodSeconds = 0.020;
+    }
+
+    private enum State {
+        IDLE, SPINNING_UP, READY
+    }
+
+    private final TalonFX m_leader = new TalonFX(Constants.kLeaderId);
+    private final TalonFX m_followerA = new TalonFX(Constants.kGearboxAFollowerId);
+    private final TalonFX m_followerB1 = new TalonFX(Constants.kGearboxBFollowerAId);
+    private final TalonFX m_followerB2 = new TalonFX(Constants.kGearboxBFollowerBId);
+
+    private final VelocityVoltage m_velocityRequest = new VelocityVoltage(0).withEnableFOC(true);
+    private final NeutralOut m_neutralRequest = new NeutralOut();
+
+    private final StatusSignal<AngularVelocity> m_velocity = m_leader.getVelocity();
+    private final StatusSignal<Current> m_statorCurrent = m_leader.getStatorCurrent();
+
+    private final DoubleSupplier m_distanceToHubMeters;
+    private final Debouncer m_atSpeedDebouncer =
+        new Debouncer(Constants.kAtSpeedDebounceSeconds, Debouncer.DebounceType.kRising);
+
+    private double m_targetRpm = 0.0;
+    private double m_measuredRpm = 0.0;
+    private double m_distanceMeters = 0.0;
+    private boolean m_atSpeed = false;
+    private State m_state = State.IDLE;
+
+    // ---- Simulation ----
+    private final TalonFXSimState m_leaderSim = m_leader.getSimState();
+    private final TalonFXSimState m_followerASim = m_followerA.getSimState();
+    private final TalonFXSimState m_followerB1Sim = m_followerB1.getSimState();
+    private final TalonFXSimState m_followerB2Sim = m_followerB2.getSimState();
+    private FlywheelSim m_flywheelSim;
+
+    public Shooter(DoubleSupplier distanceToHubMeters) {
+        m_distanceToHubMeters = distanceToHubMeters;
+
+        TalonFXConfiguration cfg = new TalonFXConfiguration();
+        cfg.MotorOutput.NeutralMode = NeutralModeValue.Coast;
+        cfg.MotorOutput.Inverted = Constants.kLeaderInverted;
+        // Position/velocity in flywheel rotations (rps).
+        cfg.Feedback.SensorToMechanismRatio = Constants.kGearRatio;
+        cfg.CurrentLimits.StatorCurrentLimit = Constants.kStatorLimitAmps;
+        cfg.CurrentLimits.StatorCurrentLimitEnable = true;
+        cfg.CurrentLimits.SupplyCurrentLimit = Constants.kSupplyLimitAmps;
+        cfg.CurrentLimits.SupplyCurrentLimitEnable = true;
+        cfg.Slot0.kS = Constants.kS;
+        cfg.Slot0.kV = Constants.kVVoltsPerRps;
+        cfg.Slot0.kP = Constants.kP;
+        applyWithRetries(m_leader, cfg);
+        applyWithRetries(m_followerA, cfg);
+        applyWithRetries(m_followerB1, cfg);
+        applyWithRetries(m_followerB2, cfg);
+
+        m_followerA.setControl(new Follower(Constants.kLeaderId, MotorAlignmentValue.Aligned));
+        m_followerB1.setControl(new Follower(Constants.kLeaderId, MotorAlignmentValue.Opposed));
+        m_followerB2.setControl(new Follower(Constants.kLeaderId, MotorAlignmentValue.Opposed));
+
+        BaseStatusSignal.setUpdateFrequencyForAll(50, m_velocity, m_statorCurrent);
+
+        if (RobotBase.isSimulation()) {
+            DCMotor motors = DCMotor.getKrakenX60Foc(4);
+            m_flywheelSim = new FlywheelSim(
+                LinearSystemId.createFlywheelSystem(motors, Constants.kSimInertiaKgM2, Constants.kGearRatio),
+                motors);
+        }
+
+        setDefaultCommand(stop());
+    }
+
+    private static void applyWithRetries(TalonFX motor, TalonFXConfiguration config) {
+        StatusCode status = StatusCode.StatusCodeNotInitialized;
+        for (int i = 0; i < 5; i++) {
+            status = motor.getConfigurator().apply(config);
+            if (status.isOK()) {
+                return;
+            }
+        }
+        DriverStation.reportError(
+            "Failed to configure TalonFX " + motor.getDeviceID() + ": " + status.toString(), false);
+    }
+
+    // ------------------------------------------------------------------ commands
+
+    /** Spin to the table speed for the current distance to the HUB, re-evaluated every loop. */
+    public Command spinUpForDistance() {
+        return run(() -> setTargetRpm(Constants.kRpmTable.get(m_distanceToHubMeters.getAsDouble())))
+            .withName("Shooter.spinUpForDistance");
+    }
+
+    /** Stop (coast down). Default command. */
+    public Command stop() {
+        return run(() -> setTargetRpm(0.0)).withName("Shooter.stop");
+    }
+
+    private void setTargetRpm(double rpm) {
+        m_targetRpm = rpm;
+        if (rpm <= 0.0) {
+            m_leader.setControl(m_neutralRequest);
+        } else {
+            m_leader.setControl(m_velocityRequest.withVelocity(rpm / 60.0));
+        }
+    }
+
+    /** True when within tolerance of a non-zero target for the debounce time. */
+    public boolean isAtSpeed() {
+        return m_atSpeed;
+    }
+
+    // ------------------------------------------------------------------ periodic
+
+    @Override
+    public void periodic() {
+        BaseStatusSignal.refreshAll(m_velocity, m_statorCurrent);
+        m_measuredRpm = m_velocity.getValueAsDouble() * 60.0;
+        m_distanceMeters = m_distanceToHubMeters.getAsDouble();
+
+        double toleranceRpm = Math.max(Constants.kToleranceFraction * m_targetRpm, Constants.kMinToleranceRpm);
+        boolean within = Math.abs(m_measuredRpm - m_targetRpm) <= toleranceRpm;
+        m_atSpeed = m_atSpeedDebouncer.calculate(within && m_targetRpm > 0.0) && m_targetRpm > 0.0;
+
+        m_state = m_targetRpm <= 0.0 ? State.IDLE : (m_atSpeed ? State.READY : State.SPINNING_UP);
+
+        SmartDashboard.putNumber("Shooter/Target RPM", m_targetRpm);
+        SmartDashboard.putNumber("Shooter/Measured RPM", m_measuredRpm);
+        SmartDashboard.putNumber("Shooter/Distance To Hub (m)", m_distanceMeters);
+        SmartDashboard.putBoolean("Shooter/At Speed", m_atSpeed);
+        SmartDashboard.putNumber("Shooter/Leader Stator Current (A)", m_statorCurrent.getValueAsDouble());
+        SmartDashboard.putString("Shooter/State", m_state.name());
+    }
+
+    @Override
+    public void simulationPeriodic() {
+        double batteryVolts = RoboRioSim.getVInVoltage();
+        m_leaderSim.setSupplyVoltage(batteryVolts);
+        m_followerASim.setSupplyVoltage(batteryVolts);
+        m_followerB1Sim.setSupplyVoltage(batteryVolts);
+        m_followerB2Sim.setSupplyVoltage(batteryVolts);
+
+        m_flywheelSim.setInputVoltage(m_leaderSim.getMotorVoltage());
+        m_flywheelSim.update(Constants.kSimPeriodSeconds);
+
+        // Rotor units = mechanism units * gear ratio.
+        double rotorRps = m_flywheelSim.getAngularVelocityRadPerSec() / (2.0 * Math.PI) * Constants.kGearRatio;
+        double rotorDelta = rotorRps * Constants.kSimPeriodSeconds;
+        m_leaderSim.setRotorVelocity(rotorRps);
+        m_leaderSim.addRotorPosition(rotorDelta);
+        m_followerASim.setRotorVelocity(rotorRps);
+        m_followerASim.addRotorPosition(rotorDelta);
+        m_followerB1Sim.setRotorVelocity(-rotorRps);
+        m_followerB1Sim.addRotorPosition(-rotorDelta);
+        m_followerB2Sim.setRotorVelocity(-rotorRps);
+        m_followerB2Sim.addRotorPosition(-rotorDelta);
+    }
+}

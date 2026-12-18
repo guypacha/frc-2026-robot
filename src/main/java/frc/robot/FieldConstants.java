@@ -28,6 +28,11 @@ public final class FieldConstants {
             : kBlueHubCenter;
     }
 
+    /** Distance in meters from a field position to the alliance HUB center. */
+    public static double distanceToAllianceHubMeters(Translation2d position) {
+        return position.getDistance(getAllianceHubCenter());
+    }
+
     /**
      * Center of the tag ring: midpoint of the tags' bounding box. A plain mean of the 8 tags is biased
      * (~9 cm in x) because the tags are unevenly distributed around the HUB faces; the bounding-box
