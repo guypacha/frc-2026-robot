@@ -39,6 +39,8 @@ public class Indexer extends SubsystemBase {
         public static final double kFeedVolts = 0.80 * kNominalVolts;
         // TODO(hardware): 30% is a placeholder for "low speed"; tune on the robot.
         public static final double kIntakeAssistVolts = 0.30 * kNominalVolts;
+        /** Reverse while the intake dumps (L1), same 30% as intake-assist (user confirmed 30%). */
+        public static final double kDumpVolts = -0.30 * kNominalVolts;
 
         public static final double kStatorLimitAmps = 40.0; // TODO(hardware): placeholder
         // TODO(hardware): verify positive output moves FUEL toward the kicker; flip if not.
@@ -51,7 +53,7 @@ public class Indexer extends SubsystemBase {
     }
 
     private enum State {
-        STOPPED, INTAKE_ASSIST, FEEDING
+        STOPPED, INTAKE_ASSIST, DUMPING, FEEDING
     }
 
     private final TalonFX m_motor = new TalonFX(Constants.kMotorId);
@@ -108,6 +110,12 @@ public class Indexer extends SubsystemBase {
     public Command intakeAssist() {
         return run(() -> drive(Constants.kIntakeAssistVolts, State.INTAKE_ASSIST))
             .withName("Indexer.intakeAssist");
+    }
+
+    /** Run the belt backward at low speed to help push FUEL out while the intake dumps. */
+    public Command dump() {
+        return run(() -> drive(Constants.kDumpVolts, State.DUMPING))
+            .withName("Indexer.dump");
     }
 
     /** Full-speed belt toward the kicker. */

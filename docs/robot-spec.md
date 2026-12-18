@@ -84,15 +84,16 @@ Swerve IDs 1-8 and 21-24 are a proposal; confirm when wiring. Module encoder off
 - Gravity: none (only the weight of the balls on the belt).
 - Control: open-loop voltage (`VoltageOut`), speeds as a fraction of 12 V:
   - **Feed:** 80% (9.6 V).
-  - **Intake-assist (low):** 30% (3.6 V). User said "low speed"; 30% is a placeholder, tune it.
+  - **Intake-assist (low):** 30% (3.6 V), confirmed by the user.
+  - **Dump (reverse):** -30% (-3.6 V) while the intake is dumping (L1), confirmed by the user.
 - Positive output = belt moves FUEL toward the kicker. TODO(hardware): verify direction.
 - Neutral mode: brake. Current limit: stator 40 A (placeholder).
 - Driver buttons: **none**. Behavior is automatic:
   - While the intake is **intaking** (R1 held, rollers running inward): indexer runs at low speed.
+  - While the intake is **dumping** (L1 held, rollers running outward): indexer runs backward at low speed.
   - **Feed** only when the shooter reports it is at speed. The shooter does not exist yet, so the code exposes a `feed()` command and a "shooter ready" condition that the shooter will provide later; until then feeding never happens.
   - Otherwise: stopped.
-- Open question: should the indexer reverse while dumping (L1)? Not specified; currently it stays stopped.
-- Telemetry: applied voltage, belt velocity (motor rps / 45), current, state (STOPPED / INTAKE_ASSIST / FEEDING).
+- Telemetry: applied voltage, belt velocity (motor rps / 45), current, state (STOPPED / INTAKE_ASSIST / DUMPING / FEEDING).
 - Simulation: `DCMotorSim` (Kraken X60, 45:1, small inertia).
 
 ## Vision: Limelight 3G

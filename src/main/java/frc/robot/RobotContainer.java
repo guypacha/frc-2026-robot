@@ -153,6 +153,7 @@ public class RobotContainer {
         // Feed wins over intake-assist (both require the indexer, so intake-assist is gated off while feeding).
         new Trigger(shooterReady).whileTrue(indexer.feed());
         new Trigger(() -> intake.isIntaking() && !shooterReady.getAsBoolean()).whileTrue(indexer.intakeAssist());
+        new Trigger(() -> intake.isDumping() && !shooterReady.getAsBoolean()).whileTrue(indexer.dump());
 
         drivetrain.registerTelemetry(logger::telemeterize);
     }
