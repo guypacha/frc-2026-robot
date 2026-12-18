@@ -1,5 +1,6 @@
 package frc.robot.subsystems;
 
+import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 
 import com.ctre.phoenix6.BaseStatusSignal;
@@ -82,6 +83,11 @@ public class Shooter extends SubsystemBase {
         // ---- At speed ----
         public static final double kToleranceFraction = 0.03;
         public static final double kMinToleranceRpm = 50.0;
+        /**
+         * Pre-spin speed while the robot is in our ALLIANCE ZONE and R2 is not held, so spinning up to the
+         * shot speed doesn't start from 0 and cause a big current spike. TODO(tune): placeholder.
+         */
+        public static final double kIdleRpm = 2000.0;
         public static final double kAtSpeedDebounceSeconds = 0.1;
 
         // ---- Simulation ----
@@ -106,6 +112,7 @@ public class Shooter extends SubsystemBase {
     private final StatusSignal<Current> m_statorCurrent = m_leader.getStatorCurrent();
 
     private final DoubleSupplier m_distanceToHubMeters;
+    private final BooleanSupplier m_inAllianceZone;
     private final Debouncer m_atSpeedDebouncer =
         new Debouncer(Constants.kAtSpeedDebounceSeconds, Debouncer.DebounceType.kRising);
 
@@ -122,7 +129,8 @@ public class Shooter extends SubsystemBase {
     private final TalonFXSimState m_followerB2Sim = m_followerB2.getSimState();
     private FlywheelSim m_flywheelSim;
 
-    public Shooter(DoubleSupplier distanceToHubMeters) {
+    public Shooter(DoubleSupplier distanceToHubMeters, BooleanSupplier inAllianceZone) {
+        m_inAllianceZone = inAllianceZone;
         m_distanceToHubMeters = distanceToHubMeters;
 
         TalonFXConfiguration cfg = new TalonFXConfiguration();
@@ -155,7 +163,7 @@ public class Shooter extends SubsystemBase {
                 motors);
         }
 
-        setDefaultCommand(stop());
+        setDefaultCommand(idleOrStop());
     }
 
     private static void applyWithRetries(TalonFX motor, TalonFXConfiguration config) {
@@ -181,6 +189,12 @@ public class Shooter extends SubsystemBase {
     /** Stop (coast down). Default command. */
     public Command stop() {
         return run(() -> setTargetRpm(0.0)).withName("Shooter.stop");
+    }
+
+    /** Default: pre-spin at idle speed inside our ALLIANCE ZONE, otherwise stop. */
+    public Command idleOrStop() {
+        return run(() -> setTargetRpm(m_inAllianceZone.getAsBoolean() ? Constants.kIdleRpm : 0.0))
+            .withName("Shooter.idleOrStop");
     }
 
     private void setTargetRpm(double rpm) {

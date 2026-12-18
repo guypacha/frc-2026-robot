@@ -129,9 +129,10 @@ All IDs are proposals; set them in Tuner X when wiring. Module encoder offsets m
 - **Target speed from distance to the HUB:** distance = robot pose (odometry + vision) to the alliance HUB center. Lookup table (interpolated), placeholder values to tune on the real robot:
   - 1.5 m -> 2500 rpm, 2.5 m -> 2900 rpm, 3.5 m -> 3300 rpm, 4.5 m -> 3700 rpm, 5.5 m -> 4100 rpm (clamped outside the table).
 - **At speed** = within 3% of the target (minimum 50 rpm) for 0.1 s (debounced).
-- Driver: **hold R2** to spin up to the distance-based speed. Release: stop (coast down).
+- Driver: **hold R2** to spin up to the distance-based speed.
+- **Idle (no R2):** while the robot is inside our ALLIANCE ZONE (within 158.6 in / 4.03 m of our alliance wall, per the game manual), the shooter pre-spins at **2000 rpm** (placeholder) so R2 doesn't start from 0 and cause a current spike. Outside the zone: stopped (coast). User request 2026-12-18.
 - **Feeding is automatic:** while R2 is held and the shooter is at speed, the indexer feeds (80%) and the kicker runs at full speed (this is the "shooter ready" condition both of them were waiting for).
-- Telemetry: target rpm, measured rpm, distance to HUB, at-speed, leader stator current, state (IDLE / SPINNING_UP / READY).
+- Telemetry: target rpm, measured rpm, distance to HUB, at-speed, leader stator current, state (IDLE / SPINNING_UP / READY); "At speed"/READY only matter while R2 is held, since feeding requires R2.
 - Simulation: `FlywheelSim` (4x Kraken X60, 1:1, inertia from a 3 in wheel stack, TODO guess).
 
 ## Vision: Limelight 3G
