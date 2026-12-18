@@ -10,6 +10,7 @@ import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 
 import com.pathplanner.lib.auto.AutoBuilder;
+import com.pathplanner.lib.auto.NamedCommands;
 import com.pathplanner.lib.commands.FollowPathCommand;
 
 import edu.wpi.first.math.MathUtil;
@@ -64,6 +65,11 @@ public class RobotContainer {
     private static final double kAimHeadingKI = 0.0;
     private static final double kAimHeadingKD = 0.2;
 
+    // TODO(tune): how long AimAndShoot feeds (no ball sensor yet) and its overall timeout.
+    private static final double kAutoFeedSeconds = 2.5;
+    private static final double kAutoShootTimeoutSeconds = 5.0;
+    private static final double kAutoAimToleranceDeg = 3.0;
+
     private final StructPublisher<Pose2d> hubPosePublisher = NetworkTableInstance.getDefault()
             .getStructTopic("AutoAim/HubPose", Pose2d.struct).publish();
 
@@ -85,7 +91,12 @@ public class RobotContainer {
     private final SendableChooser<Command> autoChooser;
 
     public RobotContainer() {
-        autoChooser = AutoBuilder.buildAutoChooser("Tests");
+        // Named commands must be registered BEFORE the auto chooser is built so autos can resolve them.
+        NamedCommands.registerCommand("IntakeOn", intake.intake());
+        NamedCommands.registerCommand("SpinUp", shooter.spinUpForDistance());
+        NamedCommands.registerCommand("AimAndShoot", aimAndShootCommand());
+
+        autoChooser = AutoBuilder.buildAutoChooser(); // no default auto: "None"
         SmartDashboard.putData("Auto Mode", autoChooser);
 
         configureBindings();
@@ -112,7 +123,7 @@ public class RobotContainer {
         // FieldCentricFacingAngle already enables continuous input over -pi..pi; set it explicitly anyway.
         aimDrive.HeadingController.enableContinuousInput(-Math.PI, Math.PI);
         joystick.L2().whileTrue(
-            drivetrain.applyRequest(this::aimAtHub)
+            drivetrain.applyRequest(() -> aimAtHub(-joystick.getLeftY() * MaxSpeed, -joystick.getLeftX() * MaxSpeed))
                 .beforeStarting(() -> SmartDashboard.putBoolean("AutoAim/Active", true))
                 .finallyDo(() -> SmartDashboard.putBoolean("AutoAim/Active", false))
         );
@@ -167,8 +178,8 @@ public class RobotContainer {
         drivetrain.registerTelemetry(logger::telemeterize);
     }
 
-    /** Builds the aim request: left-stick translation, heading locked so the aim side faces the HUB. */
-    private SwerveRequest aimAtHub() {
+    /** Builds the aim request: given field/operator-frame velocities (m/s), heading locked so the aim side faces the HUB. */
+    private SwerveRequest aimAtHub(double velocityXMps, double velocityYMps) {
         Translation2d hub = FieldConstants.getAllianceHubCenter();
         hubPosePublisher.set(new Pose2d(hub, Rotation2d.kZero));
 
@@ -178,14 +189,39 @@ public class RobotContainer {
         Rotation2d target = toHub.getAngle().minus(kAimRobotSideOffset);
 
         SmartDashboard.putNumber("AutoAim/TargetHeadingDeg", target.getDegrees());
-        SmartDashboard.putNumber("AutoAim/HeadingErrorDeg",
-            MathUtil.inputModulus(target.minus(robot.getRotation()).getDegrees(), -180, 180));
+        SmartDashboard.putNumber("AutoAim/HeadingErrorDeg", headingErrorDeg());
         SmartDashboard.putNumber("AutoAim/DistanceToHubMeters", toHub.getNorm());
 
         return aimDrive
-            .withVelocityX(-joystick.getLeftY() * MaxSpeed)
-            .withVelocityY(-joystick.getLeftX() * MaxSpeed)
+            .withVelocityX(velocityXMps)
+            .withVelocityY(velocityYMps)
             .withTargetDirection(target);
+    }
+
+    /** Wrapped (-180..180 deg) heading error to the HUB aim target; same math as the AutoAim telemetry. */
+    private double headingErrorDeg() {
+        Pose2d robot = drivetrain.getState().Pose;
+        Rotation2d target = FieldConstants.getAllianceHubCenter().minus(robot.getTranslation())
+            .getAngle().minus(kAimRobotSideOffset);
+        return MathUtil.inputModulus(target.minus(robot.getRotation()).getDegrees(), -180, 180);
+    }
+
+    /**
+     * Auto shot: hold position and lock heading on the HUB, spin up for distance, and feed (indexer + kicker)
+     * only once the shooter is at speed and heading error is under tolerance. Ends when feeding finishes or on timeout.
+     */
+    private Command aimAndShootCommand() {
+        Command feedWhenReady = Commands.sequence(
+            Commands.waitUntil(() -> shooter.isAtSpeed() && Math.abs(headingErrorDeg()) < kAutoAimToleranceDeg),
+            Commands.parallel(
+                indexer.feed(),
+                kicker.feed(() -> Kicker.Constants.kSpeedFractionOfShooter * shooter.getTargetSurfaceSpeedMps()))
+                .withTimeout(kAutoFeedSeconds));
+        return Commands.deadline(
+            feedWhenReady,
+            drivetrain.applyRequest(() -> aimAtHub(0.0, 0.0)),
+            shooter.spinUpForDistance())
+            .withTimeout(kAutoShootTimeoutSeconds);
     }
 
     public Command getAutonomousCommand() {
