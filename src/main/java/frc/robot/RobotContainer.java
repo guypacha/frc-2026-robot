@@ -78,7 +78,8 @@ public class RobotContainer {
     private final Indexer indexer = new Indexer();
     private final Kicker kicker = new Kicker();
     private final Shooter shooter = new Shooter(
-        () -> FieldConstants.distanceToAllianceHubMeters(drivetrain.getState().Pose.getTranslation()));
+        () -> FieldConstants.distanceToAllianceHubMeters(drivetrain.getState().Pose.getTranslation()),
+        () -> FieldConstants.isInAllianceZone(drivetrain.getState().Pose.getTranslation()));
 
     /* Path follower */
     private final SendableChooser<Command> autoChooser;

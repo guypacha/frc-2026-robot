@@ -92,7 +92,8 @@ public class Kicker extends SubsystemBase {
 
     public Kicker() {
         TalonFXConfiguration cfg = new TalonFXConfiguration();
-        cfg.MotorOutput.NeutralMode = NeutralModeValue.Coast;
+        // Brake: stop quickly when feeding ends so a staged ball doesn't roll into the shooter.
+        cfg.MotorOutput.NeutralMode = NeutralModeValue.Brake;
         cfg.MotorOutput.Inverted = Constants.kInverted;
         // Mechanism units = meters of kicker wheel surface (velocity in m/s).
         cfg.Feedback.SensorToMechanismRatio =

@@ -29,6 +29,18 @@ public final class FieldConstants {
     }
 
     /** Distance in meters from a field position to the alliance HUB center. */
+    /** ALLIANCE ZONE depth from the alliance wall (2026 game manual: 158.6 in). */
+    public static final double kAllianceZoneDepthMeters = edu.wpi.first.math.util.Units.inchesToMeters(158.6);
+
+    /** True when the given field position (blue origin) is inside our ALLIANCE ZONE (DS alliance, default blue). */
+    public static boolean isInAllianceZone(Translation2d position) {
+        boolean red = edu.wpi.first.wpilibj.DriverStation.getAlliance()
+            .orElse(edu.wpi.first.wpilibj.DriverStation.Alliance.Blue) == edu.wpi.first.wpilibj.DriverStation.Alliance.Red;
+        return red
+            ? position.getX() >= kLayout.getFieldLength() - kAllianceZoneDepthMeters
+            : position.getX() <= kAllianceZoneDepthMeters;
+    }
+
     public static double distanceToAllianceHubMeters(Translation2d position) {
         return position.getDistance(getAllianceHubCenter());
     }

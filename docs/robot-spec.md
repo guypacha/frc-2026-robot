@@ -50,6 +50,17 @@ All IDs are proposals; set them in Tuner X when wiring. Module encoder offsets m
 |---|---|
 | 0 (**TBD**, placeholder) | Intake extension "fully stowed" REV limit switch, normally open |
 
+## Neutral (brake/coast) modes
+
+| Mechanism | Mode | Why |
+|---|---|---|
+| Swerve drive + steer | Brake | stops quickly, resists pushing |
+| Intake extension | Brake | holds position on the slope |
+| Intake rollers | Coast | just spin down |
+| Indexer | Brake | holds balls on the belt |
+| Kicker | Brake | stops fast so a staged ball doesn't enter the shooter |
+| Shooter flywheels | Coast | heavy flywheel spins down on its own; braking stresses gearboxes |
+
 ## Mechanism: Intake
 
 **Job:** pick up FUEL from the floor. Rollers on a rack-and-pinion extension that slides out of the frame.
@@ -113,7 +124,7 @@ All IDs are proposals; set them in Tuner X when wiring. Module encoder offsets m
 - Hardware limit: at 1.5:1 the kicker tops out at about 10.6 m/s surface speed 80% of the shooter is about 8 m/s at 2500 rpm but about 13 m/s at 4100 rpm. **When the target is above ~90% of the max, the kicker just runs at full speed (12 V)** (user rule, 2026-12-18), with a one-time driver-station warning. A faster ratio (e.g. 1:1, about 16 m/s) is needed to keep up.
 - Runs together with the indexer's feed (both use the same "shooter ready" condition). The shooter doesn't exist yet, so the condition is a placeholder that is always false.
 - Positive output = FUEL goes into the shooter. TODO(hardware): verify direction.
-- Neutral mode: coast (it's a roller). Current limit: stator 60 A, supply 40 A (placeholders).
+- Neutral mode: **brake** (stops fast so a staged ball doesn't roll into the shooter). Current limit: stator 60 A, supply 40 A (placeholders).
 - Driver buttons: none.
 - Telemetry: applied volts, target surface speed (m/s), surface speed (m/s), stator current, state (STOPPED / FEEDING).
 - Simulation: `DCMotorSim` (Kraken X60, 1.5:1, small inertia).
@@ -129,9 +140,10 @@ All IDs are proposals; set them in Tuner X when wiring. Module encoder offsets m
 - **Target speed from distance to the HUB:** distance = robot pose (odometry + vision) to the alliance HUB center. Lookup table (interpolated), placeholder values to tune on the real robot:
   - 1.5 m -> 2500 rpm, 2.5 m -> 2900 rpm, 3.5 m -> 3300 rpm, 4.5 m -> 3700 rpm, 5.5 m -> 4100 rpm (clamped outside the table).
 - **At speed** = within 3% of the target (minimum 50 rpm) for 0.1 s (debounced).
-- Driver: **hold R2** to spin up to the distance-based speed. Release: stop (coast down).
+- Driver: **hold R2** to spin up to the distance-based speed.
+- **Idle (no R2):** while the robot is inside our ALLIANCE ZONE (within 158.6 in / 4.03 m of our alliance wall, per the game manual), the shooter pre-spins at **2000 rpm** (placeholder) so R2 doesn't start from 0 and cause a current spike. Outside the zone: stopped (coast). User request 2026-12-18.
 - **Feeding is automatic:** while R2 is held and the shooter is at speed, the indexer feeds (80%) and the kicker runs at full speed (this is the "shooter ready" condition both of them were waiting for).
-- Telemetry: target rpm, measured rpm, distance to HUB, at-speed, leader stator current, state (IDLE / SPINNING_UP / READY).
+- Telemetry: target rpm, measured rpm, distance to HUB, at-speed, leader stator current, state (IDLE / SPINNING_UP / READY); "At speed"/READY only matter while R2 is held, since feeding requires R2.
 - Simulation: `FlywheelSim` (4x Kraken X60, 1:1, inertia from a 3 in wheel stack, TODO guess).
 
 ## Vision: Limelight 3G
