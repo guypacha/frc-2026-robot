@@ -8,6 +8,7 @@ import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.controls.Follower;
 import com.ctre.phoenix6.controls.MotionMagicVoltage;
+import com.ctre.phoenix6.controls.NeutralOut;
 import com.ctre.phoenix6.controls.VelocityVoltage;
 import com.ctre.phoenix6.controls.VoltageOut;
 import com.ctre.phoenix6.hardware.TalonFX;
@@ -131,6 +132,7 @@ public class Intake extends SubsystemBase {
 
     // ---- Control requests (reused) ----
     private final MotionMagicVoltage m_extensionRequest = new MotionMagicVoltage(0).withEnableFOC(true);
+    private final NeutralOut m_neutralRequest = new NeutralOut();
     private final VoltageOut m_homingRequest = new VoltageOut(0).withEnableFOC(true);
     private final VelocityVoltage m_rollerVelocityRequest = new VelocityVoltage(0).withEnableFOC(true);
     private final VoltageOut m_rollerStopRequest = new VoltageOut(0);
@@ -310,10 +312,13 @@ public class Intake extends SubsystemBase {
             m_state = State.HOMING;
             m_extension.setControl(
                 m_homingRequest.withOutput(Constants.kHomingVolts).withLimitReverseMotion(switchPressed));
+        } else if (switchPressed && m_extensionPositionMeters < Constants.kStowedToleranceMeters) {
+            // Resting on the switch: let brake mode hold it. Holding with Motion Magic here would fight
+            // the reverse limit (kG is negative because the slope pulls the extension out) and chatter.
+            m_state = State.STOWED;
+            m_extension.setControl(m_neutralRequest);
         } else {
-            m_state = switchPressed && m_extensionPositionMeters < Constants.kStowedToleranceMeters
-                ? State.STOWED
-                : State.STOWING;
+            m_state = State.STOWING;
             setExtensionPosition(Constants.kStowPositionMeters);
         }
     }
