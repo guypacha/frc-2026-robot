@@ -74,3 +74,22 @@ Swerve IDs 1-8 and 21-24 are a proposal; confirm when wiring. Module encoder off
 
 - Game-piece sensor: none yet.
 - Where FUEL goes after the intake: **TBD** (next mechanism).
+
+## Vision: Limelight 3G
+
+- Network name: `limelight`. Localization: **MegaTag2** (`botpose_orb_wpiblue`), fused into the CTRE swerve pose estimator.
+- **Camera mount position is ASSUMED (simulation only). CHANGE IT when the robot is built**, both in `Vision.Constants` and in the Limelight web UI (Settings > Robot-space pose):
+  - forward **0.30 m**, side (right) **0.00 m**, up **0.50 m** from robot center on the floor
+  - roll **0°**, pitch **20°** (tilted up), yaw **0°** (facing robot front)
+- Every loop: send the robot yaw (from the drivetrain pose, which comes from the Pigeon 2) with `SetRobotOrientation`.
+- Reject a measurement when: no estimate / 0 tags; robot spinning faster than 360°/s (Limelight docs guidance); average tag distance > 5 m (tunable); pose outside the field.
+- Std devs: x/y 0.7 m (docs default), heading 9999999 (trust the Pigeon, not vision).
+- Field layout: WPILib `AprilTagFields.k2026RebuiltWelded`. Upload the matching `.fmap` to the Limelight.
+- In simulation there is no Limelight, so vision simply reports "no target". Driving and auto-aim still work from odometry.
+
+## Driver aid: auto-aim at the HUB
+
+- Hold **L2**: robot keeps driving with the left stick, but its heading is locked so the robot **front** points at the alliance HUB center. (Which side of the robot should face the HUB is **TBD** until the shooter exists; keep it a constant.)
+- HUB centers come from the AprilTag layout: blue HUB = average of tags 18-21 and 24-27, red HUB = average of tags 2-5 and 8-11 (2026 welded layout, about x=4.63 m / x=11.92 m, y=4.03 m).
+- Alliance from the Driver Station; default blue if unknown.
+- Publish: aiming active, target heading, heading error, distance to HUB.
