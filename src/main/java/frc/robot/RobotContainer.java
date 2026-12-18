@@ -156,8 +156,10 @@ public class RobotContainer {
         // Feeding only while R2 is held and the shooter is at speed.
         Trigger shooterReady = new Trigger(() -> joystick.R2().getAsBoolean() && shooter.isAtSpeed());
         // Feed wins over intake-assist (both require the indexer, so intake-assist is gated off while feeding).
-        // Kicker runs at full speed only together with the indexer feed (same shooter-ready condition).
-        shooterReady.whileTrue(Commands.parallel(indexer.feed(), kicker.feed()));
+        // Kicker runs at 80% of the shooter's surface speed, only together with the indexer feed.
+        shooterReady.whileTrue(Commands.parallel(
+            indexer.feed(),
+            kicker.feed(() -> Kicker.Constants.kSpeedFractionOfShooter * shooter.getTargetSurfaceSpeedMps())));
         new Trigger(() -> intake.isIntaking() && !shooterReady.getAsBoolean()).whileTrue(indexer.intakeAssist());
         new Trigger(() -> intake.isDumping() && !shooterReady.getAsBoolean()).whileTrue(indexer.dump());
 

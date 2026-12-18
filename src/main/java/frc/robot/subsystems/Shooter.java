@@ -192,6 +192,11 @@ public class Shooter extends SubsystemBase {
         }
     }
 
+    /** Shooter wheel surface speed at the current target RPM, m/s. */
+    public double getTargetSurfaceSpeedMps() {
+        return m_targetRpm / 60.0 * Math.PI * Constants.kWheelDiameterMeters;
+    }
+
     /** True when within tolerance of a non-zero target for the debounce time. */
     public boolean isAtSpeed() {
         return m_atSpeed;
