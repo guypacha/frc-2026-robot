@@ -7,6 +7,7 @@ import com.pathplanner.lib.commands.PathPlannerAuto;
 import com.pathplanner.lib.config.RobotConfig;
 import com.pathplanner.lib.path.PathPlannerPath;
 import com.pathplanner.lib.trajectory.PathPlannerTrajectory;
+import com.pathplanner.lib.util.FlippingUtil;
 
 import edu.wpi.first.hal.HAL;
 import edu.wpi.first.math.geometry.Pose2d;
@@ -30,6 +31,7 @@ import org.junit.jupiter.params.provider.MethodSource;
  * Checks every PathPlanner auto (drawn for the blue side; PathPlanner mirrors for red):
  * it loads, stays on the field, clears the blue HUB, never crosses the CENTER LINE,
  * goes straight through a TRENCH, ends its shots in shooter range, and fits in AUTO (20 s).
+ * The same checks run on the red-flipped version, mapped back to blue, so both alliances are covered.
  */
 class AutoFilesTest {
     private static final double kFieldLength = 16.541;
@@ -74,6 +76,19 @@ class AutoFilesTest {
             for (var state : traj.getStates()) {
                 checkPose(auto + "/" + path.name, state.pose);
             }
+            // Red alliance: PathPlanner flips the path. It must end up on the red half, as the exact mirror image.
+            PathPlannerPath red = path.flipPath();
+            PathPlannerTrajectory redTraj = red.generateTrajectory(
+                new ChassisSpeeds(), red.getIdealStartingState().rotation(), config);
+            for (var state : redTraj.getStates()) {
+                Pose2d p = state.pose;
+                assertTrue(p.getTranslation().getDistance(FieldConstants.kRedHubCenter) > kHubClearance,
+                    auto + "/" + path.name + " (red) hits the red HUB at " + p);
+                assertTrue(p.getX() > kCenterLineX, auto + "/" + path.name + " (red) is on the blue half at " + p);
+                checkPose(auto + "/" + path.name + " (red, mirrored back)", FlippingUtil.flipFieldPose(p));
+            }
+            assertTrue(Math.abs(redTraj.getTotalTimeSeconds() - traj.getTotalTimeSeconds()) < 0.05,
+                path.name + ": red and blue times differ");
         }
 
         String json = Files.readString(new File(Filesystem.getDeployDirectory(),

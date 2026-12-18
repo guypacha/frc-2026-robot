@@ -225,7 +225,9 @@ public class RobotContainer {
         return Commands.deadline(
             feedWhenReady,
             drivetrain.applyRequest(() -> aimAtHub(0.0, 0.0)),
-            shooter.spinUpForDistance())
+            shooter.spinUpForDistance(),
+            // The auto holds every subsystem, so default commands never run inside it: stow explicitly.
+            intake.stow())
             .withTimeout(kAutoShootTimeoutSeconds);
     }
 
