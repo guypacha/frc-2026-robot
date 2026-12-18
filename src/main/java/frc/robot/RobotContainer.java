@@ -6,8 +6,6 @@ package frc.robot;
 
 import static edu.wpi.first.units.Units.*;
 
-import java.util.function.BooleanSupplier;
-
 import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 
@@ -35,6 +33,7 @@ import frc.robot.subsystems.CommandSwerveDrivetrain;
 import frc.robot.subsystems.Indexer;
 import frc.robot.subsystems.Intake;
 import frc.robot.subsystems.Kicker;
+import frc.robot.subsystems.Shooter;
 import frc.robot.subsystems.Vision;
 
 public class RobotContainer {
@@ -58,9 +57,8 @@ public class RobotContainer {
     private final SwerveRequest.RobotCentric forwardStraight = new SwerveRequest.RobotCentric()
             .withDriveRequestType(DriveRequestType.OpenLoopVoltage);
 
-    // Which robot side faces the HUB, as a rotation from robot front. 0 = front.
-    // TODO(hardware): set once the shooter location is decided (shooter TBD).
-    private static final Rotation2d kAimRobotSideOffset = Rotation2d.kZero;
+    // Which robot side faces the HUB, as a rotation from robot front. 180 deg = back (the shooter shoots out the back).
+    private static final Rotation2d kAimRobotSideOffset = Rotation2d.k180deg;
     // TODO(tune): placeholder heading PID gains (output rad/s per rad of error).
     private static final double kAimHeadingKP = 7.0;
     private static final double kAimHeadingKI = 0.0;
@@ -79,6 +77,8 @@ public class RobotContainer {
     private final Intake intake = new Intake();
     private final Indexer indexer = new Indexer();
     private final Kicker kicker = new Kicker();
+    private final Shooter shooter = new Shooter(
+        () -> FieldConstants.distanceToAllianceHubMeters(drivetrain.getState().Pose.getTranslation()));
 
     /* Path follower */
     private final SendableChooser<Command> autoChooser;
@@ -151,11 +151,15 @@ public class RobotContainer {
         joystick.L1().and(joystick.R1().negate()).whileTrue(intake.dump());
 
         // Indexer: no driver buttons, fully automatic.
-        // Placeholder: the shooter subsystem will supply "at speed" later. Until then feeding never happens.
-        BooleanSupplier shooterReady = () -> false;
+        // Shooter: hold R2 to spin up to the distance-based speed (R2 has no other binding).
+        joystick.R2().whileTrue(shooter.spinUpForDistance());
+        // Feeding only while R2 is held and the shooter is at speed.
+        Trigger shooterReady = new Trigger(() -> joystick.R2().getAsBoolean() && shooter.isAtSpeed());
         // Feed wins over intake-assist (both require the indexer, so intake-assist is gated off while feeding).
-        // Kicker runs at full speed only together with the indexer feed (same shooter-ready condition).
-        new Trigger(shooterReady).whileTrue(Commands.parallel(indexer.feed(), kicker.feed()));
+        // Kicker runs at 80% of the shooter's surface speed, only together with the indexer feed.
+        shooterReady.whileTrue(Commands.parallel(
+            indexer.feed(),
+            kicker.feed(() -> Kicker.Constants.kSpeedFractionOfShooter * shooter.getTargetSurfaceSpeedMps())));
         new Trigger(() -> intake.isIntaking() && !shooterReady.getAsBoolean()).whileTrue(indexer.intakeAssist());
         new Trigger(() -> intake.isDumping() && !shooterReady.getAsBoolean()).whileTrue(indexer.dump());
 

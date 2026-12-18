@@ -13,7 +13,7 @@ Values marked **TBD** are not decided yet. Code must keep them as clearly named 
 | Drivetrain | Swerve, SDS MK4i, L2 ratio (6.746:1 drive, 150/7 steer, couple 50/14), 4 in wheels |
 | Drive + steer motors | Kraken X60 (TalonFX), Phoenix Pro licensed |
 | Module encoders | CANcoder on each module |
-| Gyro | Pigeon 2.0, CAN ID 40 |
+| Gyro | Pigeon 2.0, CAN ID 9 |
 | Vision | Limelight 3G, network name `limelight`, mount position **TBD** |
 | CAN bus | roboRIO bus `rio` (no CANivore yet) |
 | Theoretical top speed | ~4.73 m/s at 12 V (measure on the real robot) |
@@ -22,20 +22,27 @@ Values marked **TBD** are not decided yet. Code must keep them as clearly named 
 
 ### CAN ID map
 
+Grouped by system (user's rule, 2026-12-18): drivetrain 1-9, intake 10-19, indexer/kicker 20-29, shooter 30-39.
+CTRE IDs are unique **per device type**, so a TalonFX and a CANcoder may share a number.
+
 | ID | Device |
 |---|---|
-| 1 / 2 / 21 | Front-left drive / steer / CANcoder |
-| 3 / 4 / 22 | Front-right drive / steer / CANcoder |
-| 5 / 6 / 23 | Back-left drive / steer / CANcoder |
-| 7 / 8 / 24 | Back-right drive / steer / CANcoder |
+| 1 / 2, CANcoder 1 | Front-left drive / steer |
+| 3 / 4, CANcoder 2 | Front-right drive / steer |
+| 5 / 6, CANcoder 3 | Back-left drive / steer |
+| 7 / 8, CANcoder 4 | Back-right drive / steer |
+| 9 | Pigeon 2 |
 | 11 | Intake roller (leader) |
 | 12 | Intake roller (follower, opposed to 11) |
 | 13 | Intake extension |
-| 30 | Indexer belt floor |
-| 31 | Kicker (placeholder ID, user did not give one) |
-| 40 | Pigeon 2 (moved from 30 so the indexer could use 30) |
+| 20 | Indexer belt floor |
+| 21 | Kicker |
+| 31 | Shooter flywheel, gearbox A, leader |
+| 32 | Shooter flywheel, gearbox A (follows 31, aligned) |
+| 33 | Shooter flywheel, gearbox B (follows 31, opposed) |
+| 34 | Shooter flywheel, gearbox B (follows 31, opposed) |
 
-Swerve IDs 1-8 and 21-24 are a proposal; confirm when wiring. Module encoder offsets must be calibrated in Tuner X.
+All IDs are proposals; set them in Tuner X when wiring. Module encoder offsets must be calibrated in Tuner X.
 
 ### roboRIO DIO map
 
@@ -81,7 +88,7 @@ Swerve IDs 1-8 and 21-24 are a proposal; confirm when wiring. Module encoder off
 
 **Job:** a belt floor that carries FUEL from the intake/hopper to the kicker.
 
-- Motor: 1x Kraken X60 (TalonFX), CAN 30. Gear ratio 45:1. Sensor: built-in encoder only.
+- Motor: 1x Kraken X60 (TalonFX), CAN 20. Gear ratio 45:1. Sensor: built-in encoder only.
 - Gravity: none (only the weight of the balls on the belt).
 - Control: open-loop voltage (`VoltageOut`), speeds as a fraction of 12 V:
   - **Feed:** 80% (9.6 V).
@@ -101,14 +108,31 @@ Swerve IDs 1-8 and 21-24 are a proposal; confirm when wiring. Module encoder off
 
 **Job:** feeds FUEL from the indexer into the shooter at high speed.
 
-- Motor: 1x Kraken X60 (TalonFX), CAN **31 (placeholder, TODO(hardware))**. Gear ratio 1.5:1. Sensor: built-in encoder only.
-- Control: open-loop voltage. **Max (12 V) only while the shooter is at its target speed**; otherwise stopped.
+- Motor: 1x Kraken X60 (TalonFX), CAN **21**. Gear ratio 1.5:1. Sensor: built-in encoder only.
+- Wheels: 2 in diameter. Control: velocity closed loop (`VelocityVoltage` with FOC) in wheel surface speed (m/s). **Target = 80% of the shooter's current target surface speed**, only while the shooter is at its target speed; otherwise stopped.
+- Hardware limit: at 1.5:1 the kicker tops out at about 10.6 m/s surface speed 80% of the shooter is about 8 m/s at 2500 rpm but about 13 m/s at 4100 rpm. **When the target is above ~90% of the max, the kicker just runs at full speed (12 V)** (user rule, 2026-12-18), with a one-time driver-station warning. A faster ratio (e.g. 1:1, about 16 m/s) is needed to keep up.
 - Runs together with the indexer's feed (both use the same "shooter ready" condition). The shooter doesn't exist yet, so the condition is a placeholder that is always false.
 - Positive output = FUEL goes into the shooter. TODO(hardware): verify direction.
 - Neutral mode: coast (it's a roller). Current limit: stator 60 A, supply 40 A (placeholders).
 - Driver buttons: none.
-- Telemetry: applied volts, roller velocity (rps), stator current, state (STOPPED / FEEDING).
+- Telemetry: applied volts, target surface speed (m/s), surface speed (m/s), stator current, state (STOPPED / FEEDING).
 - Simulation: `DCMotorSim` (Kraken X60, 1.5:1, small inertia).
+
+## Mechanism: Shooter
+
+**Job:** launch FUEL into the HUB. Flywheel only: no hood, no turret.
+
+- Motors: 4x Kraken X60 (TalonFX) in 2 gearboxes, CAN 31-34. Gearbox A = 31 (leader) + 32 (follower, aligned). Gearbox B = 33 + 34 (followers, **opposed**: that gearbox is mounted inverted). TODO(hardware): motor type assumed Kraken X60; verify directions.
+- Gear ratio 1:1. Shooter wheel 3 in diameter.
+- Sensor: built-in encoders (leader velocity).
+- Control: velocity closed loop on the leader (`VelocityVoltage` with FOC), in flywheel RPM/RPS. Coast mode. Current limits: stator 80 A, supply 50 A (placeholders).
+- **Target speed from distance to the HUB:** distance = robot pose (odometry + vision) to the alliance HUB center. Lookup table (interpolated), placeholder values to tune on the real robot:
+  - 1.5 m -> 2500 rpm, 2.5 m -> 2900 rpm, 3.5 m -> 3300 rpm, 4.5 m -> 3700 rpm, 5.5 m -> 4100 rpm (clamped outside the table).
+- **At speed** = within 3% of the target (minimum 50 rpm) for 0.1 s (debounced).
+- Driver: **hold R2** to spin up to the distance-based speed. Release: stop (coast down).
+- **Feeding is automatic:** while R2 is held and the shooter is at speed, the indexer feeds (80%) and the kicker runs at full speed (this is the "shooter ready" condition both of them were waiting for).
+- Telemetry: target rpm, measured rpm, distance to HUB, at-speed, leader stator current, state (IDLE / SPINNING_UP / READY).
+- Simulation: `FlywheelSim` (4x Kraken X60, 1:1, inertia from a 3 in wheel stack, TODO guess).
 
 ## Vision: Limelight 3G
 
@@ -124,7 +148,7 @@ Swerve IDs 1-8 and 21-24 are a proposal; confirm when wiring. Module encoder off
 
 ## Driver aid: auto-aim at the HUB
 
-- Hold **L2**: robot keeps driving with the left stick, but its heading is locked so the robot **front** points at the alliance HUB center. (Which side of the robot should face the HUB is **TBD** until the shooter exists; keep it a constant.)
+- Hold **L2**: robot keeps driving with the left stick, but its heading is locked so the robot **back** points at the alliance HUB center (the shooter shoots out the back).
 - HUB centers come from the AprilTag layout: blue HUB = average of tags 18-21 and 24-27, red HUB = average of tags 2-5 and 8-11 (2026 welded layout, about x=4.63 m / x=11.92 m, y=4.03 m).
 - Alliance from the Driver Station; default blue if unknown.
 - Publish: aiming active, target heading, heading error, distance to HUB.

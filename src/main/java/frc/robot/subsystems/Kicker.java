@@ -4,6 +4,7 @@ import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.StatusCode;
 import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
+import com.ctre.phoenix6.controls.VelocityVoltage;
 import com.ctre.phoenix6.controls.VoltageOut;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.InvertedValue;
@@ -15,6 +16,8 @@ import edu.wpi.first.math.system.plant.LinearSystemId;
 import edu.wpi.first.units.measure.AngularVelocity;
 import edu.wpi.first.units.measure.Current;
 import edu.wpi.first.units.measure.Voltage;
+import java.util.function.DoubleSupplier;
+
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj.simulation.DCMotorSim;
@@ -24,7 +27,8 @@ import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 
 /**
- * Kicker: a roller that feeds FUEL from the indexer into the shooter at full speed.
+ * Kicker: a roller that feeds FUEL from the indexer into the shooter, velocity controlled
+ * at a fraction of the shooter's surface speed.
  * See docs/robot-spec.md, "Mechanism: Kicker".
  */
 public class Kicker extends SubsystemBase {
@@ -32,11 +36,27 @@ public class Kicker extends SubsystemBase {
     public static final class Constants {
         private Constants() {}
 
-        // TODO(hardware): CAN ID 31 is a placeholder.
-        public static final int kMotorId = 31;
+        public static final int kMotorId = 21;
         public static final double kGearRatio = 1.5; // motor : kicker roller
 
-        public static final double kFeedVolts = 12.0;
+        public static final double kWheelDiameterMeters = 0.0508; // 2 in
+        /** Kicker surface speed as a fraction of the shooter's surface speed. */
+        public static final double kSpeedFractionOfShooter = 0.80;
+
+        public static final double kMotorFreeSpeedRps = 100.0; // Kraken X60 FOC free speed (approx.)
+        public static final double kUsableFraction = 0.9;
+        /** Max kicker wheel surface speed at free speed, m/s (about 10.6 at 1.5:1). */
+        public static final double kMaxSurfaceSpeedMps =
+            kMotorFreeSpeedRps * Math.PI * kWheelDiameterMeters / kGearRatio;
+        /** Highest surface speed we will command, m/s. */
+        public static final double kMaxCommandSurfaceSpeedMps = kUsableFraction * kMaxSurfaceSpeedMps;
+        /** When the requested speed is out of reach, run flat out (user's rule). */
+        public static final double kFullSpeedVolts = 12.0;
+
+        // TODO(hardware): placeholder Slot0 gains, tune on the robot. Units: volts per (m/s).
+        public static final double kS = 0.1;
+        public static final double kV = 12.0 / kMaxSurfaceSpeedMps;
+        public static final double kP = 0.2;
 
         // TODO(hardware): current limits are placeholders.
         public static final double kStatorLimitAmps = 60.0;
@@ -55,13 +75,16 @@ public class Kicker extends SubsystemBase {
     }
 
     private final TalonFX m_motor = new TalonFX(Constants.kMotorId);
-    private final VoltageOut m_voltageRequest = new VoltageOut(0).withEnableFOC(true);
+    private final VelocityVoltage m_velocityRequest = new VelocityVoltage(0).withEnableFOC(true);
+    private final VoltageOut m_fullSpeedRequest = new VoltageOut(Constants.kFullSpeedVolts).withEnableFOC(true);
 
     private final StatusSignal<AngularVelocity> m_velocity = m_motor.getVelocity();
     private final StatusSignal<Current> m_statorCurrent = m_motor.getStatorCurrent();
     private final StatusSignal<Voltage> m_motorVoltage = m_motor.getMotorVoltage();
 
     private State m_state = State.STOPPED;
+    private double m_targetSurfaceSpeedMps = 0.0;
+    private boolean m_clamping = false;
 
     // ---- Simulation ----
     private final TalonFXSimState m_motorSim = m_motor.getSimState();
@@ -71,8 +94,12 @@ public class Kicker extends SubsystemBase {
         TalonFXConfiguration cfg = new TalonFXConfiguration();
         cfg.MotorOutput.NeutralMode = NeutralModeValue.Coast;
         cfg.MotorOutput.Inverted = Constants.kInverted;
-        // Velocity/position are in roller units.
-        cfg.Feedback.SensorToMechanismRatio = Constants.kGearRatio;
+        // Mechanism units = meters of kicker wheel surface (velocity in m/s).
+        cfg.Feedback.SensorToMechanismRatio =
+            Constants.kGearRatio / (Math.PI * Constants.kWheelDiameterMeters);
+        cfg.Slot0.kS = Constants.kS;
+        cfg.Slot0.kV = Constants.kV;
+        cfg.Slot0.kP = Constants.kP;
         cfg.CurrentLimits.StatorCurrentLimit = Constants.kStatorLimitAmps;
         cfg.CurrentLimits.StatorCurrentLimitEnable = true;
         cfg.CurrentLimits.SupplyCurrentLimit = Constants.kSupplyLimitAmps;
@@ -106,9 +133,29 @@ public class Kicker extends SubsystemBase {
 
     // ------------------------------------------------------------------ commands
 
-    /** Full-speed roller into the shooter. Only run this while the shooter is ready. */
-    public Command feed() {
-        return run(() -> drive(Constants.kFeedVolts, State.FEEDING)).withName("Kicker.feed");
+    /**
+     * Runs the kicker at the supplied wheel surface speed (m/s), re-read every loop and clamped to
+     * what the motor can achieve.
+     */
+    public Command feed(DoubleSupplier targetSurfaceSpeedMps) {
+        return runEnd(() -> {
+            double requested = Math.max(0.0, targetSurfaceSpeedMps.getAsDouble());
+            boolean outOfReach = requested > Constants.kMaxCommandSurfaceSpeedMps;
+            if (outOfReach && !m_clamping) {
+                DriverStation.reportWarning(
+                    "Kicker: requested " + requested + " m/s is above the reachable "
+                        + Constants.kMaxCommandSurfaceSpeedMps + " m/s; running at full speed", false);
+            }
+            m_clamping = outOfReach;
+            if (outOfReach) {
+                // User's rule: if the 80% target can't be reached, just run at full speed.
+                m_state = State.FEEDING;
+                m_targetSurfaceSpeedMps = Constants.kMaxSurfaceSpeedMps;
+                m_motor.setControl(m_fullSpeedRequest);
+            } else {
+                drive(requested, State.FEEDING);
+            }
+        }, () -> m_clamping = false).withName("Kicker.feed");
     }
 
     /** Stop (coast). Default command. */
@@ -116,9 +163,10 @@ public class Kicker extends SubsystemBase {
         return run(() -> drive(0.0, State.STOPPED)).withName("Kicker.stop");
     }
 
-    private void drive(double volts, State state) {
+    private void drive(double surfaceSpeedMps, State state) {
         m_state = state;
-        m_motor.setControl(m_voltageRequest.withOutput(volts));
+        m_targetSurfaceSpeedMps = surfaceSpeedMps;
+        m_motor.setControl(m_velocityRequest.withVelocity(surfaceSpeedMps));
     }
 
     // ------------------------------------------------------------------ periodic
@@ -127,7 +175,8 @@ public class Kicker extends SubsystemBase {
     public void periodic() {
         BaseStatusSignal.refreshAll(m_velocity, m_statorCurrent, m_motorVoltage);
         SmartDashboard.putNumber("Kicker/Applied Volts", m_motorVoltage.getValueAsDouble());
-        SmartDashboard.putNumber("Kicker/Roller Velocity (rps)", m_velocity.getValueAsDouble());
+        SmartDashboard.putNumber("Kicker/Target Surface Speed (mps)", m_targetSurfaceSpeedMps);
+        SmartDashboard.putNumber("Kicker/Surface Speed (mps)", m_velocity.getValueAsDouble());
         SmartDashboard.putNumber("Kicker/Stator Current (A)", m_statorCurrent.getValueAsDouble());
         SmartDashboard.putString("Kicker/State", m_state.name());
     }
