@@ -167,7 +167,7 @@ All IDs are proposals; set them in Tuner X when wiring. Module encoder offsets m
 
 ## Autonomous (PathPlanner)
 
-- PathPlanner robot settings (`src/main/deploy/pathplanner/settings.json`) match the robot: bumper size ~0.93 x 0.78 m (30x24 frame + ~3.25 in bumpers, TBD), mass 60 kg (**assumed**, TODO weigh), MOI 6 (estimate), MK4i L2 gearing 6.746, 2 in wheel radius, module positions ±0.314 m / ±0.238 m, Kraken X60 FOC, max 4.5 m/s.
+- PathPlanner robot settings (`src/main/deploy/pathplanner/settings.json`) match the robot: bumper size ~0.93 x 0.78 m (30x24 frame + ~3.25 in bumpers, TBD), mass 65 kg (user estimate), MOI 6 (estimate), MK4i L2 gearing 6.746, 2 in wheel radius, module positions ±0.314 m / ±0.238 m, Kraken X60 FOC, max 4.5 m/s.
 - Named commands (registered **before** the auto chooser is built):
   - `IntakeOn`: run the intake (extend + rollers in, indexer assists). Runs until interrupted; use it in an event zone or a deadline group.
   - `SpinUp`: spin the shooter to the distance-based speed. Runs until interrupted (use in an event zone while driving to the shot).
