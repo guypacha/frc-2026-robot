@@ -24,6 +24,7 @@ import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
+import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.button.CommandPS5Controller;
 import edu.wpi.first.wpilibj2.command.button.RobotModeTriggers;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
@@ -33,6 +34,7 @@ import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 import frc.robot.subsystems.Indexer;
 import frc.robot.subsystems.Intake;
+import frc.robot.subsystems.Kicker;
 import frc.robot.subsystems.Vision;
 
 public class RobotContainer {
@@ -76,6 +78,7 @@ public class RobotContainer {
     private final Vision vision = new Vision(drivetrain);
     private final Intake intake = new Intake();
     private final Indexer indexer = new Indexer();
+    private final Kicker kicker = new Kicker();
 
     /* Path follower */
     private final SendableChooser<Command> autoChooser;
@@ -151,7 +154,8 @@ public class RobotContainer {
         // Placeholder: the shooter subsystem will supply "at speed" later. Until then feeding never happens.
         BooleanSupplier shooterReady = () -> false;
         // Feed wins over intake-assist (both require the indexer, so intake-assist is gated off while feeding).
-        new Trigger(shooterReady).whileTrue(indexer.feed());
+        // Kicker runs at full speed only together with the indexer feed (same shooter-ready condition).
+        new Trigger(shooterReady).whileTrue(Commands.parallel(indexer.feed(), kicker.feed()));
         new Trigger(() -> intake.isIntaking() && !shooterReady.getAsBoolean()).whileTrue(indexer.intakeAssist());
         new Trigger(() -> intake.isDumping() && !shooterReady.getAsBoolean()).whileTrue(indexer.dump());
 
