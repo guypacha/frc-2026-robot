@@ -71,6 +71,7 @@ public class Indexer extends SubsystemBase {
 
     public Indexer() {
         TalonFXConfiguration cfg = new TalonFXConfiguration();
+        // Brake: hold balls in place on the belt when stopped.
         cfg.MotorOutput.NeutralMode = NeutralModeValue.Brake;
         cfg.MotorOutput.Inverted = Constants.kInverted;
         // Velocity/position are in belt-roller units.

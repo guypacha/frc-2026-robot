@@ -50,6 +50,17 @@ All IDs are proposals; set them in Tuner X when wiring. Module encoder offsets m
 |---|---|
 | 0 (**TBD**, placeholder) | Intake extension "fully stowed" REV limit switch, normally open |
 
+## Neutral (brake/coast) modes
+
+| Mechanism | Mode | Why |
+|---|---|---|
+| Swerve drive + steer | Brake | stops quickly, resists pushing |
+| Intake extension | Brake | holds position on the slope |
+| Intake rollers | Coast | just spin down |
+| Indexer | Brake | holds balls on the belt |
+| Kicker | Brake | stops fast so a staged ball doesn't enter the shooter |
+| Shooter flywheels | Coast | heavy flywheel spins down on its own; braking stresses gearboxes |
+
 ## Mechanism: Intake
 
 **Job:** pick up FUEL from the floor. Rollers on a rack-and-pinion extension that slides out of the frame.
@@ -113,7 +124,7 @@ All IDs are proposals; set them in Tuner X when wiring. Module encoder offsets m
 - Hardware limit: at 1.5:1 the kicker tops out at about 10.6 m/s surface speed 80% of the shooter is about 8 m/s at 2500 rpm but about 13 m/s at 4100 rpm. **When the target is above ~90% of the max, the kicker just runs at full speed (12 V)** (user rule, 2026-12-18), with a one-time driver-station warning. A faster ratio (e.g. 1:1, about 16 m/s) is needed to keep up.
 - Runs together with the indexer's feed (both use the same "shooter ready" condition). The shooter doesn't exist yet, so the condition is a placeholder that is always false.
 - Positive output = FUEL goes into the shooter. TODO(hardware): verify direction.
-- Neutral mode: coast (it's a roller). Current limit: stator 60 A, supply 40 A (placeholders).
+- Neutral mode: **brake** (stops fast so a staged ball doesn't roll into the shooter). Current limit: stator 60 A, supply 40 A (placeholders).
 - Driver buttons: none.
 - Telemetry: applied volts, target surface speed (m/s), surface speed (m/s), stator current, state (STOPPED / FEEDING).
 - Simulation: `DCMotorSim` (Kraken X60, 1.5:1, small inertia).

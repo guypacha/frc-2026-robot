@@ -246,6 +246,7 @@ public class Intake extends SubsystemBase {
 
     private void configureExtension() {
         TalonFXConfiguration cfg = new TalonFXConfiguration();
+        // Brake: hold the extension where it is (it sits on a slope that pulls it outward).
         cfg.MotorOutput.NeutralMode = NeutralModeValue.Brake;
         // TODO(hardware): verify positive = extending; flip if not.
         cfg.MotorOutput.Inverted = InvertedValue.CounterClockwise_Positive;
@@ -271,6 +272,7 @@ public class Intake extends SubsystemBase {
 
     private void configureRollers() {
         TalonFXConfiguration cfg = new TalonFXConfiguration();
+        // Coast: rollers just spin down; no need to stop them hard.
         cfg.MotorOutput.NeutralMode = NeutralModeValue.Coast;
         // TODO(hardware): verify positive = intaking direction; flip if not.
         cfg.MotorOutput.Inverted = InvertedValue.CounterClockwise_Positive;

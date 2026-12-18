@@ -134,6 +134,7 @@ public class Shooter extends SubsystemBase {
         m_distanceToHubMeters = distanceToHubMeters;
 
         TalonFXConfiguration cfg = new TalonFXConfiguration();
+        // Coast: let the heavy flywheel spin down on its own (braking it wastes energy and stresses the gearboxes).
         cfg.MotorOutput.NeutralMode = NeutralModeValue.Coast;
         cfg.MotorOutput.Inverted = Constants.kLeaderInverted;
         // Position/velocity in flywheel rotations (rps).
