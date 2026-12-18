@@ -1,0 +1,76 @@
+# Robot spec: FRC 2026 REBUILT
+
+This is the single source of truth for what the robot is. The planner (Opus) reads it before planning; the executor (Sonnet) implements from it. Update it whenever the hardware changes.
+
+Values marked **TBD** are not decided yet. Code must keep them as clearly named constants with a `TODO(hardware)` comment.
+
+## Robot-wide
+
+| Item | Value |
+|---|---|
+| Game | FRC 2026 REBUILT (game piece: FUEL) |
+| Frame | 30 in long (front-back) x 24 in wide, rectangular |
+| Drivetrain | Swerve, SDS MK4i, L2 ratio (6.746:1 drive, 150/7 steer, couple 50/14), 4 in wheels |
+| Drive + steer motors | Kraken X60 (TalonFX), Phoenix Pro licensed |
+| Module encoders | CANcoder on each module |
+| Gyro | Pigeon 2.0, CAN ID 30 |
+| Vision | Limelight 3G, network name `limelight`, mount position **TBD** |
+| CAN bus | roboRIO bus `rio` (no CANivore yet) |
+| Theoretical top speed | ~4.73 m/s at 12 V (measure on the real robot) |
+| Driver controller | PS5 controller on port 0 (the user names buttons R1/L1) |
+| Team number | **TBD** |
+
+### CAN ID map
+
+| ID | Device |
+|---|---|
+| 1 / 2 / 21 | Front-left drive / steer / CANcoder |
+| 3 / 4 / 22 | Front-right drive / steer / CANcoder |
+| 5 / 6 / 23 | Back-left drive / steer / CANcoder |
+| 7 / 8 / 24 | Back-right drive / steer / CANcoder |
+| 11 | Intake roller (leader) |
+| 12 | Intake roller (follower, opposed to 11) |
+| 13 | Intake extension |
+| 30 | Pigeon 2 |
+
+Swerve IDs 1-8 and 21-24 are a proposal; confirm when wiring. Module encoder offsets must be calibrated in Tuner X.
+
+### roboRIO DIO map
+
+| DIO | Device |
+|---|---|
+| 0 (**TBD**, placeholder) | Intake extension "fully stowed" REV limit switch, normally open |
+
+## Mechanism: Intake
+
+**Job:** pick up FUEL from the floor. Rollers on a rack-and-pinion extension that slides out of the frame.
+
+### Rollers
+- Motors: 2x Kraken X60, CAN 11 (leader) and 12 (follower, `MotorAlignmentValue.Opposed`).
+- Roller: 42 mm diameter, 2:1 reduction motor to roller.
+- Requirement: roller surface speed = **2x robot top speed** (~9.46 m/s).
+- **Hardware problem:** at 2:1 the max surface speed is ~6.6 m/s (Kraken ~100 rps free). 2x needs a reduction of 1.39:1 or less (1:1 gives ~13.2 m/s). Keep the gear ratio as a constant; code clamps the target to what the motor can reach and warns once.
+- Control: velocity closed loop (`VelocityVoltage` with FOC), units = roller surface m/s via `SensorToMechanismRatio`.
+- Current limits: stator 60 A, supply 40 A. Neutral mode: coast.
+
+### Extension
+- Motor: 1x Kraken X60, CAN 13. 4:1 reduction.
+- Pinion: 20 teeth, 10 DP -> 2.0 in pitch diameter -> 0.1596 m of travel per pinion turn -> 0.0399 m per motor turn.
+- Travel: 0.30 m between hard stops. Positions: stowed = 0.00 m, intake = 0.29 m.
+- Soft limit forward 0.295 m. Reverse is limited by the limit switch (no soft reverse limit).
+- Sensors: Kraken integrated encoder; REV limit switch at 0 m wired to roboRIO DIO (normally open). Kraken X60 has no limit-switch port, so the code feeds the switch into `withLimitReverseMotion(...)` and resets position to 0 whenever the switch is pressed.
+- Mounted on a **downward slope**: gravity pulls it outward. Use a constant gravity feedforward (`GravityTypeValue.Elevator_Static`, kG negative, tune it). Slope angle **TBD** (needed for better sim).
+- Control: Motion Magic position (`MotionMagicVoltage` with FOC), units = meters via `SensorToMechanismRatio`.
+- Current limit: stator 60 A. Neutral mode: brake.
+- Homing: assume stowed at boot (position 0). When stowing, after reaching ~0 m, if the switch is not pressed, creep inward at low voltage until it is.
+
+### Behavior
+| Input | Action |
+|---|---|
+| Hold R1 | Extend to 0.29 m. Rollers start **intaking** once the extension passes mid-travel (0.145 m). |
+| Hold L1 | Extend to 0.29 m. Rollers start **reversed (dump)** once past mid-travel. |
+| Release | Retract to 0 m. Rollers keep their current direction until the extension passes mid-travel inward, then stop. |
+| R1 and L1 together | R1 wins (intake). |
+
+- Game-piece sensor: none yet.
+- Where FUEL goes after the intake: **TBD** (next mechanism).
