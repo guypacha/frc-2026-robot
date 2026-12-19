@@ -304,6 +304,19 @@
               "period": 0.06,
               "show_submit_button": false
             }
+          },
+          {
+            "title": "Auto Mode",
+            "x": 1536.0,
+            "y": 512.0,
+            "width": 384.0,
+            "height": 128.0,
+            "type": "ComboBox Chooser",
+            "properties": {
+              "topic": "/SmartDashboard/Auto Mode",
+              "period": 0.033,
+              "sort_options": false
+            }
           }
         ]
       }

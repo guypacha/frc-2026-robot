@@ -109,19 +109,24 @@ public class Indexer extends SubsystemBase {
 
     /** Low-speed belt while the intake is collecting FUEL. */
     public Command intakeAssist() {
-        return run(() -> drive(Constants.kIntakeAssistVolts, State.INTAKE_ASSIST))
+        return runEnd(() -> drive(Constants.kIntakeAssistVolts, State.INTAKE_ASSIST), this::stopMotor)
             .withName("Indexer.intakeAssist");
     }
 
     /** Run the belt backward at low speed to help push FUEL out while the intake dumps. */
     public Command dump() {
-        return run(() -> drive(Constants.kDumpVolts, State.DUMPING))
+        return runEnd(() -> drive(Constants.kDumpVolts, State.DUMPING), this::stopMotor)
             .withName("Indexer.dump");
     }
 
     /** Full-speed belt toward the kicker. */
     public Command feed() {
-        return run(() -> drive(Constants.kFeedVolts, State.FEEDING)).withName("Indexer.feed");
+        return runEnd(() -> drive(Constants.kFeedVolts, State.FEEDING), this::stopMotor).withName("Indexer.feed");
+    }
+
+    /** Stops the belt when a run command ends. Default commands can't do it inside an auto, which holds the indexer. */
+    private void stopMotor() {
+        drive(0.0, State.STOPPED);
     }
 
     /** Stop (brake). Default command. */

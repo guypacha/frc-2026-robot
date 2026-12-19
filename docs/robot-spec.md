@@ -164,3 +164,12 @@ All IDs are proposals; set them in Tuner X when wiring. Module encoder offsets m
 - HUB centers come from the AprilTag layout: blue HUB = average of tags 18-21 and 24-27, red HUB = average of tags 2-5 and 8-11 (2026 welded layout, about x=4.63 m / x=11.92 m, y=4.03 m).
 - Alliance from the Driver Station; default blue if unknown.
 - Publish: aiming active, target heading, heading error, distance to HUB.
+
+## Autonomous (PathPlanner)
+
+- PathPlanner robot settings (`src/main/deploy/pathplanner/settings.json`) match the robot: bumper size ~0.93 x 0.78 m (30x24 frame + ~3.25 in bumpers, TBD), mass 65 kg (user estimate), MOI 6 (estimate), MK4i L2 gearing 6.746, 2 in wheel radius, module positions ±0.314 m / ±0.238 m, Kraken X60 FOC, max 4.5 m/s.
+- Named commands (registered **before** the auto chooser is built):
+  - `IntakeOn`: run the intake (extend + rollers in, indexer assists). Runs until interrupted; use it in an event zone or a deadline group.
+  - `SpinUp`: spin the shooter to the distance-based speed. Runs until interrupted (use in an event zone while driving to the shot).
+  - `AimAndShoot`: stop translating, lock the robot's back on the HUB, spin up for the distance, and feed (indexer + kicker) only once the shooter is at speed AND the heading error is under 3°. Ends after 2.5 s of feeding (TODO tune; no ball sensor yet) or a 5 s timeout.
+- Auto chooser on SmartDashboard "Auto Mode" (default: do nothing). Shown on the Elastic Robot Status tab.

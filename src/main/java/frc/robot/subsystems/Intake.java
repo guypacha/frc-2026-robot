@@ -312,18 +312,18 @@ public class Intake extends SubsystemBase {
 
     /** Extend and run the rollers inward once past mid-travel. */
     public Command intake() {
-        return run(() -> {
+        return runEnd(() -> {
             m_lastRollerTargetMps = Constants.kRollerIntakeSpeedMps;
             driveExtended(Constants.kRollerIntakeSpeedMps, State.INTAKING);
-        }).withName("Intake.intake");
+        }, this::startRetract).withName("Intake.intake");
     }
 
     /** Extend and run the rollers outward once past mid-travel. */
     public Command dump() {
-        return run(() -> {
+        return runEnd(() -> {
             m_lastRollerTargetMps = Constants.kRollerDumpSpeedMps;
             driveExtended(Constants.kRollerDumpSpeedMps, State.DUMPING);
-        }).withName("Intake.dump");
+        }, this::startRetract).withName("Intake.dump");
     }
 
     /**
@@ -332,6 +332,19 @@ public class Intake extends SubsystemBase {
      */
     public Command stow() {
         return run(this::driveStow).withName("Intake.stow");
+    }
+
+    /**
+     * When intake/dump ends: stop the rollers and start retracting. In teleop the stow default command takes
+     * over right away (and homes on the switch). Inside an auto, which holds this subsystem so the default
+     * can't run, this keeps the rollers and extension from staying on until the next stow.
+     */
+    private void startRetract() {
+        m_lastRollerTargetMps = 0.0;
+        setRollers(0.0);
+        m_state = State.STOWING;
+        m_extensionTargetMeters = Constants.kStowPositionMeters;
+        setExtensionPosition(Constants.kStowPositionMeters);
     }
 
     private void driveExtended(double rollerSpeedMps, State state) {
