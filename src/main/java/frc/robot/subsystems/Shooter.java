@@ -117,6 +117,9 @@ public class Shooter extends SubsystemBase {
         new Debouncer(Constants.kAtSpeedDebounceSeconds, Debouncer.DebounceType.kRising);
 
     private double m_targetRpm = 0.0;
+    // True while a spin/stop command owns the setpoint. When false, periodic() applies idle/stop itself, so the
+    // shooter follows the ALLIANCE ZONE rule even inside an auto (where the default command never runs).
+    private boolean m_commanded = false;
     private double m_measuredRpm = 0.0;
     private double m_distanceMeters = 0.0;
     private boolean m_atSpeed = false;
@@ -186,25 +189,30 @@ public class Shooter extends SubsystemBase {
      * to idle/stop itself, because inside an auto the default command can't run.
      */
     public Command spinUpForDistance() {
-        return runEnd(() -> setTargetRpm(Constants.kRpmTable.get(m_distanceToHubMeters.getAsDouble())),
-                this::setIdleOrStop)
+        return owned(runEnd(() -> setTargetRpm(Constants.kRpmTable.get(m_distanceToHubMeters.getAsDouble())),
+                this::setIdleOrStop))
             .withName("Shooter.spinUpForDistance");
     }
 
     /** Table speed while {@code spinUp} is true, idle/stop otherwise (saves battery on the long drive back). */
     public Command spinUpForDistanceWhen(BooleanSupplier spinUp) {
-        return runEnd(() -> {
+        return owned(runEnd(() -> {
             if (spinUp.getAsBoolean()) {
                 setTargetRpm(Constants.kRpmTable.get(m_distanceToHubMeters.getAsDouble()));
             } else {
                 setIdleOrStop();
             }
-        }, this::setIdleOrStop).withName("Shooter.spinUpForDistanceWhen");
+        }, this::setIdleOrStop)).withName("Shooter.spinUpForDistanceWhen");
     }
 
     /** Stop (coast down). Default command. */
     public Command stop() {
-        return run(() -> setTargetRpm(0.0)).withName("Shooter.stop");
+        return owned(run(() -> setTargetRpm(0.0))).withName("Shooter.stop");
+    }
+
+    /** Marks the setpoint as owned by {@code command} while it runs (see m_commanded). */
+    private Command owned(Command command) {
+        return command.beforeStarting(() -> m_commanded = true).finallyDo(() -> m_commanded = false);
     }
 
     /** Default: pre-spin at idle speed inside our ALLIANCE ZONE, otherwise stop. */
@@ -239,6 +247,11 @@ public class Shooter extends SubsystemBase {
 
     @Override
     public void periodic() {
+        if (!m_commanded) {
+            // No spin command: idle in our ALLIANCE ZONE, stop elsewhere. Runs before commands each loop, so a
+            // spin command starting this loop still wins.
+            setIdleOrStop();
+        }
         BaseStatusSignal.refreshAll(m_velocity, m_statorCurrent);
         m_measuredRpm = m_velocity.getValueAsDouble() * 60.0;
         m_distanceMeters = m_distanceToHubMeters.getAsDouble();
