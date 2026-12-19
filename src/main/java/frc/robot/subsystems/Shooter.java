@@ -181,10 +181,25 @@ public class Shooter extends SubsystemBase {
 
     // ------------------------------------------------------------------ commands
 
-    /** Spin to the table speed for the current distance to the HUB, re-evaluated every loop. */
+    /**
+     * Spin to the table speed for the current distance to the HUB, re-evaluated every loop. When it ends it drops
+     * to idle/stop itself, because inside an auto the default command can't run.
+     */
     public Command spinUpForDistance() {
-        return run(() -> setTargetRpm(Constants.kRpmTable.get(m_distanceToHubMeters.getAsDouble())))
+        return runEnd(() -> setTargetRpm(Constants.kRpmTable.get(m_distanceToHubMeters.getAsDouble())),
+                this::setIdleOrStop)
             .withName("Shooter.spinUpForDistance");
+    }
+
+    /** Table speed while {@code spinUp} is true, idle/stop otherwise (saves battery on the long drive back). */
+    public Command spinUpForDistanceWhen(BooleanSupplier spinUp) {
+        return runEnd(() -> {
+            if (spinUp.getAsBoolean()) {
+                setTargetRpm(Constants.kRpmTable.get(m_distanceToHubMeters.getAsDouble()));
+            } else {
+                setIdleOrStop();
+            }
+        }, this::setIdleOrStop).withName("Shooter.spinUpForDistanceWhen");
     }
 
     /** Stop (coast down). Default command. */
@@ -194,8 +209,11 @@ public class Shooter extends SubsystemBase {
 
     /** Default: pre-spin at idle speed inside our ALLIANCE ZONE, otherwise stop. */
     public Command idleOrStop() {
-        return run(() -> setTargetRpm(m_inAllianceZone.getAsBoolean() ? Constants.kIdleRpm : 0.0))
-            .withName("Shooter.idleOrStop");
+        return run(this::setIdleOrStop).withName("Shooter.idleOrStop");
+    }
+
+    private void setIdleOrStop() {
+        setTargetRpm(m_inAllianceZone.getAsBoolean() ? Constants.kIdleRpm : 0.0);
     }
 
     private void setTargetRpm(double rpm) {

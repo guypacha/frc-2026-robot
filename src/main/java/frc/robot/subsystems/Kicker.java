@@ -156,7 +156,12 @@ public class Kicker extends SubsystemBase {
             } else {
                 drive(requested, State.FEEDING);
             }
-        }, () -> m_clamping = false).withName("Kicker.feed");
+        }, () -> {
+            // Stop when feeding ends. Inside an auto the stop default command can't run (the auto holds this
+            // subsystem), so without this the kicker would keep spinning while the robot collects FUEL.
+            m_clamping = false;
+            drive(0.0, State.STOPPED);
+        }).withName("Kicker.feed");
     }
 
     /** Stop (coast). Default command. */
