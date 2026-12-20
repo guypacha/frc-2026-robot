@@ -11,6 +11,5 @@ import com.ctre.phoenix6.CANBus;
 public final class CANBuses {
     private CANBuses() {}
 
-    // TODO(hardware): team listed intake, indexer and shooter on the CANivore; kicker assumed on it too. Confirm in Tuner X.
     public static final CANBus kSystems = new CANBus("subsystems");
 }

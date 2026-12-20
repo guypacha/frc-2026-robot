@@ -18,7 +18,7 @@ Values marked **TBD** are not decided yet. Code must keep them as clearly named 
 | Module encoders | CANcoder on each module |
 | Gyro | Pigeon 2.0, CAN ID 0, on the `swerve` CANivore. Mounted flat, facing the robot's left: mount pose yaw +90° (TODO(hardware): verify sign in Tuner X) |
 | Vision | Limelight 3G, network name `limelight-gg` (team wrote "limelight gg"; hostnames can't contain spaces), mount position **TBD** |
-| CAN buses | Swerve (8 TalonFX, 4 CANcoders, Pigeon): CANivore `swerve` (from Tuner X). Intake, indexer, kicker, shooter: CANivore `subsystems` (team, 2026-12-20; kicker assumed, TODO confirm) |
+| CAN buses | Swerve (8 TalonFX, 4 CANcoders, Pigeon): CANivore `swerve` (from Tuner X). Intake, indexer, kicker, shooter: CANivore `subsystems` (team, 2026-12-20) |
 | Theoretical top speed | ~4.73 m/s at 12 V (measure on the real robot) |
 | Driver controller | PS5 controller on port 0 (the user names buttons R1/L1) |
 | Team number | 3211 |
