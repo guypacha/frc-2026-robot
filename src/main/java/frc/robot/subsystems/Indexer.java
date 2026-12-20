@@ -1,5 +1,6 @@
 package frc.robot.subsystems;
 
+import frc.robot.CANBuses;
 import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.StatusCode;
 import com.ctre.phoenix6.StatusSignal;
@@ -56,7 +57,7 @@ public class Indexer extends SubsystemBase {
         STOPPED, INTAKE_ASSIST, DUMPING, FEEDING
     }
 
-    private final TalonFX m_motor = new TalonFX(Constants.kMotorId);
+    private final TalonFX m_motor = new TalonFX(Constants.kMotorId, CANBuses.kSystems);
     private final VoltageOut m_voltageRequest = new VoltageOut(0).withEnableFOC(true);
 
     private final StatusSignal<AngularVelocity> m_velocity = m_motor.getVelocity();

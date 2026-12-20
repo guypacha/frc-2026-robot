@@ -1,5 +1,6 @@
 package frc.robot.subsystems;
 
+import frc.robot.CANBuses;
 import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 
@@ -100,10 +101,10 @@ public class Shooter extends SubsystemBase {
         IDLE, SPINNING_UP, READY
     }
 
-    private final TalonFX m_leader = new TalonFX(Constants.kLeaderId);
-    private final TalonFX m_followerA = new TalonFX(Constants.kGearboxAFollowerId);
-    private final TalonFX m_followerB1 = new TalonFX(Constants.kGearboxBFollowerAId);
-    private final TalonFX m_followerB2 = new TalonFX(Constants.kGearboxBFollowerBId);
+    private final TalonFX m_leader = new TalonFX(Constants.kLeaderId, CANBuses.kSystems);
+    private final TalonFX m_followerA = new TalonFX(Constants.kGearboxAFollowerId, CANBuses.kSystems);
+    private final TalonFX m_followerB1 = new TalonFX(Constants.kGearboxBFollowerAId, CANBuses.kSystems);
+    private final TalonFX m_followerB2 = new TalonFX(Constants.kGearboxBFollowerBId, CANBuses.kSystems);
 
     private final VelocityVoltage m_velocityRequest = new VelocityVoltage(0).withEnableFOC(true);
     private final NeutralOut m_neutralRequest = new NeutralOut();

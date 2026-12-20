@@ -1,5 +1,6 @@
 package frc.robot.subsystems;
 
+import frc.robot.CANBuses;
 import static edu.wpi.first.units.Units.MetersPerSecond;
 
 import com.ctre.phoenix6.BaseStatusSignal;
@@ -142,9 +143,9 @@ public class Intake extends SubsystemBase {
     }
 
     // ---- Hardware ----
-    private final TalonFX m_rollerLeader = new TalonFX(Constants.kRollerLeaderId);
-    private final TalonFX m_rollerFollower = new TalonFX(Constants.kRollerFollowerId);
-    private final TalonFX m_extension = new TalonFX(Constants.kExtensionId);
+    private final TalonFX m_rollerLeader = new TalonFX(Constants.kRollerLeaderId, CANBuses.kSystems);
+    private final TalonFX m_rollerFollower = new TalonFX(Constants.kRollerFollowerId, CANBuses.kSystems);
+    private final TalonFX m_extension = new TalonFX(Constants.kExtensionId, CANBuses.kSystems);
     private final DigitalInput m_stowedSwitch = new DigitalInput(Constants.kStowedSwitchDio);
 
     // ---- Control requests (reused) ----

@@ -1,5 +1,6 @@
 package frc.robot.subsystems;
 
+import frc.robot.CANBuses;
 import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.StatusCode;
 import com.ctre.phoenix6.StatusSignal;
@@ -74,7 +75,7 @@ public class Kicker extends SubsystemBase {
         STOPPED, FEEDING
     }
 
-    private final TalonFX m_motor = new TalonFX(Constants.kMotorId);
+    private final TalonFX m_motor = new TalonFX(Constants.kMotorId, CANBuses.kSystems);
     private final VelocityVoltage m_velocityRequest = new VelocityVoltage(0).withEnableFOC(true);
     private final VoltageOut m_fullSpeedRequest = new VoltageOut(Constants.kFullSpeedVolts).withEnableFOC(true);
 
