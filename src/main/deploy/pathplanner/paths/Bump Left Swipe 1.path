@@ -4,12 +4,12 @@
     {
       "anchor": {
         "x": 3.5,
-        "y": 0.649
+        "y": 5.565
       },
       "prevControl": null,
       "nextControl": {
         "x": 4.5,
-        "y": 0.649
+        "y": 5.565
       },
       "isLocked": false,
       "linkedName": null
@@ -17,15 +17,15 @@
     {
       "anchor": {
         "x": 5.9,
-        "y": 0.649
+        "y": 5.565
       },
       "prevControl": {
         "x": 5.3,
-        "y": 0.649
+        "y": 5.565
       },
       "nextControl": {
         "x": 6.6,
-        "y": 0.649
+        "y": 5.565
       },
       "isLocked": false,
       "linkedName": null
@@ -33,15 +33,15 @@
     {
       "anchor": {
         "x": 7.3,
-        "y": 1.569
+        "y": 6.5
       },
       "prevControl": {
         "x": 7.3,
-        "y": 1.069
+        "y": 7.0
       },
       "nextControl": {
         "x": 7.3,
-        "y": 2.169
+        "y": 5.9
       },
       "isLocked": false,
       "linkedName": null
@@ -49,11 +49,11 @@
     {
       "anchor": {
         "x": 7.3,
-        "y": 3.469
+        "y": 4.6
       },
       "prevControl": {
         "x": 7.3,
-        "y": 2.869
+        "y": 5.2
       },
       "nextControl": null,
       "isLocked": false,
@@ -63,10 +63,23 @@
   "rotationTargets": [
     {
       "waypointRelativePos": 1.0,
-      "rotationDegrees": -0.0
+      "rotationDegrees": 0.0
     }
   ],
   "constraintZones": [
+    {
+      "name": "Bump",
+      "minWaypointRelativePos": 0.1,
+      "maxWaypointRelativePos": 0.95,
+      "constraints": {
+        "maxVelocity": 2.0,
+        "maxAcceleration": 2.5,
+        "maxAngularVelocity": 540,
+        "maxAngularAcceleration": 720,
+        "nominalVoltage": 12.0,
+        "unlimited": false
+      }
+    },
     {
       "name": "Slow sweep",
       "minWaypointRelativePos": 2.0,
@@ -105,13 +118,13 @@
   },
   "goalEndState": {
     "velocity": 0,
-    "rotation": 90.0
+    "rotation": -90.0
   },
   "reversed": false,
-  "folder": "Trench Right",
+  "folder": "Bump Left",
   "idealStartingState": {
     "velocity": 0,
-    "rotation": -0.0
+    "rotation": 0.0
   },
   "useDefaultConstraints": false
 }

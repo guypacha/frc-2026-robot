@@ -52,11 +52,12 @@ public class Intake extends SubsystemBase {
         private Constants() {}
 
         // ---- CAN / DIO ----
-        public static final int kRollerLeaderId = 11;
-        public static final int kRollerFollowerId = 12;
-        public static final int kExtensionId = 13;
-        // TODO(hardware): DIO channel is a placeholder (spec: TBD).
-        public static final int kStowedSwitchDio = 0;
+        public static final int kRollerLeaderId = 50;
+        public static final int kRollerFollowerId = 51;
+        public static final int kExtensionId = 55;
+        public static final int kStowedSwitchDio = 5;
+        /** Team measured: the DIO reads true when the stowed switch is pressed. */
+        public static final boolean kStowedSwitchPressedReads = true;
 
         // ---- Extension geometry ----
         public static final double kExtensionGearRatio = 4.0; // motor : pinion
@@ -211,7 +212,7 @@ public class Intake extends SubsystemBase {
                     DCMotor.getKrakenX60Foc(2), Constants.kSimRollerInertiaKgM2, Constants.kRollerGearRatio),
                 DCMotor.getKrakenX60Foc(2));
             m_switchSim = new DIOSim(m_stowedSwitch);
-            m_switchSim.setValue(false); // pressed at 0 m
+            m_switchSim.setValue(Constants.kStowedSwitchPressedReads); // pressed at 0 m
         }
 
         MechanismRoot2d root = m_mechanism.getRoot(
@@ -291,11 +292,11 @@ public class Intake extends SubsystemBase {
     // ------------------------------------------------------------------ sensors
 
     /**
-     * REV limit switch, normally open, wired to ground with the roboRIO DIO pull-up:
-     * the input reads false (low) when the switch is pressed.
+     * Stowed limit switch on DIO 5. The team measured that the input reads true when pressed
+     * ({@link Constants#kStowedSwitchPressedReads}).
      */
     public boolean isStowedSwitchPressed() {
-        return !m_stowedSwitch.get();
+        return m_stowedSwitch.get() == Constants.kStowedSwitchPressedReads;
     }
 
     /** True only while the intake command is active and the rollers are commanded inward. */
@@ -449,7 +450,8 @@ public class Intake extends SubsystemBase {
         m_extensionSim.setRotorVelocity(velMps * Constants.kExtensionRotorRotationsPerMeter);
 
         // Stowed switch: pressed (false) at or below ~0 m.
-        m_switchSim.setValue(!(posMeters <= Constants.kSimSwitchPressedMeters));
+        boolean pressed = posMeters <= Constants.kSimSwitchPressedMeters;
+        m_switchSim.setValue(pressed == Constants.kStowedSwitchPressedReads);
 
         // Rollers: leader voltage drives both motors.
         m_rollerSim.setInput(m_rollerLeaderSim.getMotorVoltage());

@@ -36,7 +36,7 @@ public class Kicker extends SubsystemBase {
     public static final class Constants {
         private Constants() {}
 
-        public static final int kMotorId = 21;
+        public static final int kMotorId = 35;
         public static final double kGearRatio = 1.5; // motor : kicker roller
 
         public static final double kWheelDiameterMeters = 0.0508; // 2 in

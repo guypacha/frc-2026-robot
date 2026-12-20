@@ -20,7 +20,9 @@ import frc.robot.LimelightHelpers.PoseEstimate;
  */
 public class Vision extends SubsystemBase {
     public static final class Constants {
-        public static final String kLimelightName = "limelight";
+        // Team wrote "limelight gg"; Limelight hostnames can't contain spaces, so it must be set as "limelight-gg"
+        // in the Limelight web UI. TODO(hardware): confirm the exact name shown in the Limelight UI.
+        public static final String kLimelightName = "limelight-gg";
 
         // TODO(hardware): ASSUMED for simulation, measure and change here AND in the Limelight web UI
         // (Settings > Robot-space pose). Forward/side(right)/up in meters, angles in degrees.

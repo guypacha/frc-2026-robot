@@ -40,10 +40,10 @@ public class Shooter extends SubsystemBase {
         private Constants() {}
 
         // ---- CAN ----
-        public static final int kLeaderId = 31;
-        public static final int kGearboxAFollowerId = 32; // aligned with the leader
-        public static final int kGearboxBFollowerAId = 33; // opposed (gearbox mounted inverted)
-        public static final int kGearboxBFollowerBId = 34; // opposed
+        public static final int kLeaderId = 40;
+        public static final int kGearboxAFollowerId = 41; // aligned with the leader
+        public static final int kGearboxBFollowerAId = 42; // opposed (gearbox mounted inverted)
+        public static final int kGearboxBFollowerBId = 43; // opposed
 
         // TODO(hardware): verify the leader direction (positive = shoots out the back); flip if not.
         public static final InvertedValue kLeaderInverted = InvertedValue.CounterClockwise_Positive;

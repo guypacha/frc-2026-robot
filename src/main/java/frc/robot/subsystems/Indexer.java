@@ -32,7 +32,7 @@ public class Indexer extends SubsystemBase {
     public static final class Constants {
         private Constants() {}
 
-        public static final int kMotorId = 20;
+        public static final int kMotorId = 25;
         public static final double kGearRatio = 45.0; // motor : belt roller
 
         public static final double kNominalVolts = 12.0;

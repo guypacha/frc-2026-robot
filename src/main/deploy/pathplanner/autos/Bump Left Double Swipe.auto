@@ -7,13 +7,13 @@
         {
           "type": "path",
           "data": {
-            "pathName": "Trench Right Swipe 1"
+            "pathName": "Bump Left Swipe 1"
           }
         },
         {
           "type": "path",
           "data": {
-            "pathName": "Trench Right Return 1"
+            "pathName": "Bump Left Return 1"
           }
         },
         {
@@ -25,13 +25,13 @@
         {
           "type": "path",
           "data": {
-            "pathName": "Trench Right Swipe 2"
+            "pathName": "Bump Left Swipe 2"
           }
         },
         {
           "type": "path",
           "data": {
-            "pathName": "Trench Right Return 2"
+            "pathName": "Bump Left Return 2"
           }
         },
         {

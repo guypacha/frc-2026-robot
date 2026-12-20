@@ -3,45 +3,29 @@
   "waypoints": [
     {
       "anchor": {
-        "x": 2.7,
-        "y": 6.5
+        "x": 3.5,
+        "y": 2.504
       },
       "prevControl": null,
       "nextControl": {
-        "x": 3.0,
-        "y": 7.2
+        "x": 4.5,
+        "y": 2.504
       },
       "isLocked": false,
       "linkedName": null
     },
     {
       "anchor": {
-        "x": 3.7,
-        "y": 7.42
+        "x": 5.9,
+        "y": 2.504
       },
       "prevControl": {
-        "x": 3.1,
-        "y": 7.42
+        "x": 5.3,
+        "y": 2.504
       },
       "nextControl": {
-        "x": 4.6,
-        "y": 7.42
-      },
-      "isLocked": false,
-      "linkedName": null
-    },
-    {
-      "anchor": {
-        "x": 6.4,
-        "y": 7.42
-      },
-      "prevControl": {
-        "x": 5.7,
-        "y": 7.42
-      },
-      "nextControl": {
-        "x": 7.0,
-        "y": 7.42
+        "x": 6.6,
+        "y": 2.504
       },
       "isLocked": false,
       "linkedName": null
@@ -49,15 +33,15 @@
     {
       "anchor": {
         "x": 7.3,
-        "y": 4.3
+        "y": 1.569
       },
       "prevControl": {
         "x": 7.3,
-        "y": 5.4
+        "y": 1.069
       },
       "nextControl": {
         "x": 7.3,
-        "y": 3.6
+        "y": 2.169
       },
       "isLocked": false,
       "linkedName": null
@@ -65,11 +49,11 @@
     {
       "anchor": {
         "x": 7.3,
-        "y": 2.3
+        "y": 3.469
       },
       "prevControl": {
         "x": 7.3,
-        "y": 3.0
+        "y": 2.869
       },
       "nextControl": null,
       "isLocked": false,
@@ -78,23 +62,28 @@
   ],
   "rotationTargets": [
     {
-      "waypointRelativePos": 0.6,
-      "rotationDegrees": 0.0
-    },
-    {
       "waypointRelativePos": 1.0,
-      "rotationDegrees": 0.0
-    },
-    {
-      "waypointRelativePos": 2.0,
-      "rotationDegrees": 0.0
+      "rotationDegrees": -0.0
     }
   ],
   "constraintZones": [
     {
+      "name": "Bump",
+      "minWaypointRelativePos": 0.1,
+      "maxWaypointRelativePos": 0.95,
+      "constraints": {
+        "maxVelocity": 2.0,
+        "maxAcceleration": 2.5,
+        "maxAngularVelocity": 540,
+        "maxAngularAcceleration": 720,
+        "nominalVoltage": 12.0,
+        "unlimited": false
+      }
+    },
+    {
       "name": "Slow sweep",
-      "minWaypointRelativePos": 3.0,
-      "maxWaypointRelativePos": 4.0,
+      "minWaypointRelativePos": 2.0,
+      "maxWaypointRelativePos": 3.0,
       "constraints": {
         "maxVelocity": 2.0,
         "maxAcceleration": 2.5,
@@ -109,8 +98,8 @@
   "eventMarkers": [
     {
       "name": "Intake",
-      "waypointRelativePos": 2.5,
-      "endWaypointRelativePos": 4.0,
+      "waypointRelativePos": 1.6,
+      "endWaypointRelativePos": 3.0,
       "command": {
         "type": "named",
         "data": {
@@ -129,13 +118,13 @@
   },
   "goalEndState": {
     "velocity": 0,
-    "rotation": -90.0
+    "rotation": 90.0
   },
   "reversed": false,
-  "folder": "Trench Left",
+  "folder": "Bump Right",
   "idealStartingState": {
     "velocity": 0,
-    "rotation": 128.0
+    "rotation": -0.0
   },
   "useDefaultConstraints": false
 }

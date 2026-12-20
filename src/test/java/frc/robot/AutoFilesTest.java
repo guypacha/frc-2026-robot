@@ -37,12 +37,17 @@ class AutoFilesTest {
     private static final double kFieldLength = 16.541;
     private static final double kFieldWidth = 8.069;
     private static final double kCenterLineX = kFieldLength / 2.0;
-    private static final double kRobotLength = 0.927; // with bumpers, from settings.json
-    private static final double kRobotWidth = 0.775;
+    private static final double kRobotLength = 0.91; // with bumpers, from settings.json
+    private static final double kRobotWidth = 0.78;
     private static final double kIntakeReach = 0.29;  // extension beyond the front bumper
     private static final double kHubClearance = 1.2;  // HUB half-size + robot half-width
-    private static final double kTrenchCenterLeftY = 7.42, kTrenchCenterRightY = 0.64;
-    private static final double kTrenchMinX = 3.9, kTrenchMaxX = 5.4;
+    // The robot is 30 in tall and the TRENCH clearance is 22.25 in: no part of the robot may enter a TRENCH lane.
+    // TRENCH: 47 in deep around the HUB line (x 4.03-5.23), 50.34 in from each side wall.
+    private static final double kHubLineMinX = 4.03, kHubLineMaxX = 5.23;
+    private static final double kTrenchWidth = 1.279;
+    // BUMPs: y 4.64-6.49 and 1.58-3.43 on the HUB line; cross them square (heading 0 or 180).
+    private static final double[][] kBumpsY = {{4.64, 6.49}, {1.58, 3.43}};
+    private static final double kMaxBumpSpeedMps = 2.0;
     // Estimated AimAndShoot time: spin-up/aim plus the 2.5 s feed.
     private static final double kShootEstimateSec = 3.0;
     private static final double kAutoLengthSec = 20.0;
@@ -77,6 +82,10 @@ class AutoFilesTest {
             pathTime += traj.getTotalTimeSeconds();
             for (var state : traj.getStates()) {
                 checkPose(auto + "/" + path.name, state.pose);
+                if (onBump(state.pose.getTranslation())) {
+                    assertTrue(state.linearVelocity <= kMaxBumpSpeedMps + 0.05,
+                        auto + "/" + path.name + " crosses a BUMP at " + state.linearVelocity + " m/s");
+                }
             }
             // Red alliance: PathPlanner flips the path. It must end up on the red half, as the exact mirror image.
             PathPlannerPath red = path.flipPath();
@@ -116,11 +125,19 @@ class AutoFilesTest {
                 where + " leaves the field at " + corner);
         }
         assertTrue(maxX <= kCenterLineX, where + " crosses the CENTER LINE (x=" + maxX + ")");
-        if (p.getX() > kTrenchMinX && p.getX() < kTrenchMaxX && (p.getY() > 6.6 || p.getY() < 1.47)) {
-            double center = p.getY() > 4 ? kTrenchCenterLeftY : kTrenchCenterRightY;
-            assertTrue(Math.abs(p.getY() - center) < 0.25, where + " is off the TRENCH centre at " + p);
-            double rot = Math.abs(pose.getRotation().getDegrees());
-            assertTrue(rot < 15 || rot > 165, where + " is turned in the TRENCH (" + rot + " deg)");
+        for (double[] c : footprint()) {
+            Translation2d corner = new Translation2d(c[0], c[1]).rotateBy(pose.getRotation()).plus(p);
+            boolean onHubLine = corner.getX() > kHubLineMinX && corner.getX() < kHubLineMaxX;
+            boolean inTrench = corner.getY() > kFieldWidth - kTrenchWidth || corner.getY() < kTrenchWidth;
+            assertFalse(onHubLine && inTrench, where + " drives into a TRENCH (robot is too tall) at " + corner);
+        }
+        if (p.getX() > kHubLineMinX && p.getX() < kHubLineMaxX) {
+            for (double[] bump : kBumpsY) {
+                if (p.getY() > bump[0] && p.getY() < bump[1]) {
+                    double rot = Math.abs(pose.getRotation().getDegrees());
+                    assertTrue(rot < 15 || rot > 165, where + " crosses a BUMP turned (" + rot + " deg)");
+                }
+            }
         }
     }
 
@@ -133,6 +150,12 @@ class AutoFilesTest {
             if (Files.readString(f.toPath()).contains("\"ShootOnMove\"")) users.add(f.getName());
         }
         org.junit.jupiter.api.Assertions.assertEquals(List.of("Middle Intake Shoot On Move.auto"), users);
+    }
+
+    private static boolean onBump(Translation2d p) {
+        if (p.getX() <= kHubLineMinX - 0.45 || p.getX() >= kHubLineMaxX + 0.45) return false; // wheels on it
+        for (double[] bump : kBumpsY) if (p.getY() > bump[0] && p.getY() < bump[1]) return true;
+        return false;
     }
 
     /** Bumper corners plus the extended intake in front, robot-relative. */

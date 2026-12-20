@@ -10,45 +10,48 @@ Values marked **TBD** are not decided yet. Code must keep them as clearly named 
 |---|---|
 | Game | FRC 2026 REBUILT (game piece: FUEL) |
 | Frame | 30 in long (front-back) x 24 in wide, rectangular |
+| Bumpers | 91 cm long x 78 cm wide (team measured 2026-12-20) |
+| Height | 30 in: **taller than the 22.25 in TRENCH clearance, so the robot can never drive through a TRENCH** (autos cross the BUMPs) |
+| Mass | 65 kg (team estimate) |
 | Drivetrain | Swerve, SDS MK4i, L2 ratio (6.746:1 drive, 150/7 steer, couple 50/14), 4 in wheels |
 | Drive + steer motors | Kraken X60 (TalonFX), Phoenix Pro licensed |
 | Module encoders | CANcoder on each module |
-| Gyro | Pigeon 2.0, CAN ID 9 |
-| Vision | Limelight 3G, network name `limelight`, mount position **TBD** |
-| CAN bus | roboRIO bus `rio` (no CANivore yet) |
+| Gyro | Pigeon 2.0, CAN ID 0, on the `swerve` CANivore. Mounted flat, facing the robot's left: mount pose yaw +90° (TODO(hardware): verify sign in Tuner X) |
+| Vision | Limelight 3G, network name `limelight-gg` (team wrote "limelight gg"; hostnames can't contain spaces), mount position **TBD** |
+| CAN buses | Swerve (8 TalonFX, 4 CANcoders, Pigeon): CANivore `swerve` (from Tuner X). All mechanisms: roboRIO bus `rio` ("system CAN") |
 | Theoretical top speed | ~4.73 m/s at 12 V (measure on the real robot) |
 | Driver controller | PS5 controller on port 0 (the user names buttons R1/L1) |
-| Team number | **TBD** |
+| Team number | 3211 |
 
 ### CAN ID map
 
-Grouped by system (user's rule, 2026-12-18): drivetrain 1-9, intake 10-19, indexer/kicker 20-29, shooter 30-39.
+Real IDs from the team's workshop sheet and Tuner X (2026-12-20), still grouped by system: drivetrain 0-8 (CANivore `swerve`), intake 50s, indexer 25, kicker 35, shooter 40s (roboRIO bus).
 CTRE IDs are unique **per device type**, so a TalonFX and a CANcoder may share a number.
 
 | ID | Device |
 |---|---|
-| 1 / 2, CANcoder 1 | Front-left drive / steer |
+| 2 / 1, CANcoder 1 | Front-left drive / steer (drive 2, steer 1) |
 | 3 / 4, CANcoder 2 | Front-right drive / steer |
 | 5 / 6, CANcoder 3 | Back-left drive / steer |
 | 7 / 8, CANcoder 4 | Back-right drive / steer |
-| 9 | Pigeon 2 |
-| 11 | Intake roller (leader) |
-| 12 | Intake roller (follower, opposed to 11) |
-| 13 | Intake extension |
-| 20 | Indexer belt floor |
-| 21 | Kicker |
-| 31 | Shooter flywheel, gearbox A, leader |
-| 32 | Shooter flywheel, gearbox A (follows 31, aligned) |
-| 33 | Shooter flywheel, gearbox B (follows 31, opposed) |
-| 34 | Shooter flywheel, gearbox B (follows 31, opposed) |
+| 0 | Pigeon 2 |
+| 50 | Intake roller (leader) |
+| 51 | Intake roller (follower, opposed to 50) |
+| 55 | Intake extension |
+| 25 | Indexer belt floor |
+| 35 | Kicker |
+| 40 | Shooter flywheel, gearbox A, leader |
+| 41 | Shooter flywheel, gearbox A (follows 40, aligned) |
+| 42 | Shooter flywheel, gearbox B (follows 40, opposed) |
+| 43 | Shooter flywheel, gearbox B (follows 40, opposed) |
 
-All IDs are proposals; set them in Tuner X when wiring. Module encoder offsets must be calibrated in Tuner X.
+Swerve encoder offsets, steer/encoder inverts and side inverts come from the team's Tuner X project (2026-12-20). The generated file had wheel radius 0, speed 0 and module positions ±4.6875/±6.1875 in; the code keeps 2 in, 4.73 m/s and ±12.375/±9.375 in (confirmed by the team) until Tuner X is regenerated.
 
 ### roboRIO DIO map
 
 | DIO | Device |
 |---|---|
-| 0 (**TBD**, placeholder) | Intake extension "fully stowed" REV limit switch, normally open |
+| 5 | Intake extension "fully stowed" limit switch. **Reads true when pressed** (team measured) |
 
 ## Neutral (brake/coast) modes
 
@@ -66,7 +69,7 @@ All IDs are proposals; set them in Tuner X when wiring. Module encoder offsets m
 **Job:** pick up FUEL from the floor. Rollers on a rack-and-pinion extension that slides out of the frame.
 
 ### Rollers
-- Motors: 2x Kraken X60, CAN 11 (leader) and 12 (follower, `MotorAlignmentValue.Opposed`).
+- Motors: 2x Kraken X60, CAN 50 (leader) and 51 (follower, `MotorAlignmentValue.Opposed`).
 - Roller: 42 mm diameter, 2:1 reduction motor to roller.
 - Requirement: roller surface speed = **2x robot top speed** (~9.46 m/s).
 - **Hardware problem:** at 2:1 the max surface speed is ~6.6 m/s (Kraken ~100 rps free). 2x needs a reduction of 1.39:1 or less (1:1 gives ~13.2 m/s). Keep the gear ratio as a constant; code clamps the target to what the motor can reach and warns once.
@@ -74,7 +77,7 @@ All IDs are proposals; set them in Tuner X when wiring. Module encoder offsets m
 - Current limits: stator 60 A, supply 40 A. Neutral mode: coast.
 
 ### Extension
-- Motor: 1x Kraken X60, CAN 13. 4:1 reduction.
+- Motor: 1x Kraken X60, CAN 55. 4:1 reduction.
 - Pinion: 20 teeth, 10 DP -> 2.0 in pitch diameter -> 0.1596 m of travel per pinion turn -> 0.0399 m per motor turn.
 - Travel: 0.30 m between hard stops. Positions: stowed = 0.00 m, intake = 0.29 m.
 - Soft limit forward 0.295 m. Reverse is limited by the limit switch (no soft reverse limit).
@@ -99,7 +102,7 @@ All IDs are proposals; set them in Tuner X when wiring. Module encoder offsets m
 
 **Job:** a belt floor that carries FUEL from the intake/hopper to the kicker.
 
-- Motor: 1x Kraken X60 (TalonFX), CAN 20. Gear ratio 45:1. Sensor: built-in encoder only.
+- Motor: 1x Kraken X60 (TalonFX), CAN 25. Gear ratio 45:1. Sensor: built-in encoder only.
 - Gravity: none (only the weight of the balls on the belt).
 - Control: open-loop voltage (`VoltageOut`), speeds as a fraction of 12 V:
   - **Feed:** 80% (9.6 V).
@@ -119,7 +122,7 @@ All IDs are proposals; set them in Tuner X when wiring. Module encoder offsets m
 
 **Job:** feeds FUEL from the indexer into the shooter at high speed.
 
-- Motor: 1x Kraken X60 (TalonFX), CAN **21**. Gear ratio 1.5:1. Sensor: built-in encoder only.
+- Motor: 1x Kraken X60 (TalonFX), CAN **35**. Gear ratio 1.5:1. Sensor: built-in encoder only.
 - Wheels: 2 in diameter. Control: velocity closed loop (`VelocityVoltage` with FOC) in wheel surface speed (m/s). **Target = 80% of the shooter's current target surface speed**, only while the shooter is at its target speed; otherwise stopped.
 - Hardware limit: at 1.5:1 the kicker tops out at about 10.6 m/s surface speed 80% of the shooter is about 8 m/s at 2500 rpm but about 13 m/s at 4100 rpm. **When the target is above ~90% of the max, the kicker just runs at full speed (12 V)** (user rule, 2026-12-18), with a one-time driver-station warning. A faster ratio (e.g. 1:1, about 16 m/s) is needed to keep up.
 - Runs together with the indexer's feed (both use the same "shooter ready" condition). The shooter doesn't exist yet, so the condition is a placeholder that is always false.
@@ -133,7 +136,7 @@ All IDs are proposals; set them in Tuner X when wiring. Module encoder offsets m
 
 **Job:** launch FUEL into the HUB. Flywheel only: no hood, no turret.
 
-- Motors: 4x Kraken X60 (TalonFX) in 2 gearboxes, CAN 31-34. Gearbox A = 31 (leader) + 32 (follower, aligned). Gearbox B = 33 + 34 (followers, **opposed**: that gearbox is mounted inverted). TODO(hardware): motor type assumed Kraken X60; verify directions.
+- Motors: 4x Kraken X60 (TalonFX) in 2 gearboxes, CAN 40-43. Gearbox A = 40 (leader) + 41 (follower, aligned). Gearbox B = 42 + 43 (followers, **opposed**: that gearbox is mounted inverted). TODO(hardware): motor type assumed Kraken X60; verify directions.
 - Gear ratio 1:1. Shooter wheel 3 in diameter.
 - Sensor: built-in encoders (leader velocity).
 - Control: velocity closed loop on the leader (`VelocityVoltage` with FOC), in flywheel RPM/RPS. Coast mode. Current limits: stator 80 A, supply 50 A (placeholders).
@@ -148,7 +151,7 @@ All IDs are proposals; set them in Tuner X when wiring. Module encoder offsets m
 
 ## Vision: Limelight 3G
 
-- Network name: `limelight`. Localization: **MegaTag2** (`botpose_orb_wpiblue`), fused into the CTRE swerve pose estimator.
+- Network name: `limelight-gg`. Localization: **MegaTag2** (`botpose_orb_wpiblue`), fused into the CTRE swerve pose estimator.
 - **Camera mount position is ASSUMED (simulation only). CHANGE IT when the robot is built**, both in `Vision.Constants` and in the Limelight web UI (Settings > Robot-space pose):
   - forward **0.30 m**, side (right) **0.00 m**, up **0.50 m** from robot center on the floor
   - roll **0°**, pitch **20°** (tilted up), yaw **0°** (facing robot front)
@@ -167,9 +170,10 @@ All IDs are proposals; set them in Tuner X when wiring. Module encoder offsets m
 
 ## Autonomous (PathPlanner)
 
-- PathPlanner robot settings (`src/main/deploy/pathplanner/settings.json`) match the robot: bumper size ~0.93 x 0.78 m (30x24 frame + ~3.25 in bumpers, TBD), mass 65 kg (user estimate), MOI 6 (estimate), MK4i L2 gearing 6.746, 2 in wheel radius, module positions ±0.314 m / ±0.238 m, Kraken X60 FOC, max 4.5 m/s.
+- PathPlanner robot settings (`src/main/deploy/pathplanner/settings.json`) match the robot: bumper size 0.91 x 0.78 m (team measured), mass 65 kg (user estimate), MOI 6 (estimate), MK4i L2 gearing 6.746, 2 in wheel radius, module positions ±0.314 m / ±0.238 m, Kraken X60 FOC, max 4.5 m/s.
 - Named commands (registered **before** the auto chooser is built):
   - `IntakeOn`: run the intake (extend + rollers in, indexer assists). Runs until interrupted; use it in an event zone or a deadline group.
   - `SpinUp`: spin the shooter to the distance-based speed. Runs until interrupted (use in an event zone while driving to the shot).
   - `AimAndShoot`: stop translating, lock the robot's back on the HUB, spin up for the distance, and feed (indexer + kicker) only once the shooter is at speed AND the heading error is under 3°. Ends after 2.5 s of feeding (TODO tune; no ball sensor yet) or a 5 s timeout.
+- The robot is 30 in tall and cannot pass under a TRENCH (22.25 in). Autos that go to the NEUTRAL ZONE cross a BUMP instead: square to it (heading 0° or 180°), at most 2 m/s (TODO tune), intake stowed. `AutoFilesTest` fails any path that puts a robot corner in a TRENCH lane, crosses a BUMP turned, or crosses it faster than 2 m/s.
 - Auto chooser on SmartDashboard "Auto Mode" (default: do nothing). Shown on the Elastic Robot Status tab.

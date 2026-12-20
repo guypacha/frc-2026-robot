@@ -81,10 +81,15 @@ public class RobotContainer {
     // TODO(tune): 0.25 m is a guess at half the HUB opening minus a FUEL radius and margin; check on the field.
     private static final double kAimLateralToleranceMeters = 0.25;
     private static final double kMinAimToleranceDeg = 2.0;
+    // Not aimed while the robot is still swinging toward the target: without this, a fast turn passes through
+    // the tolerance, the hold below keeps it "aimed", and FUEL is fed ~10 deg off (seen in sim, shoot-on-move).
+    // Tracking a target while driving 2 m/s at 2.5 m needs ~45 deg/s, so 120 deg/s leaves room for that.
+    // TODO(tune): check on the robot.
+    private static final double kMaxAimTurnRateDegPerSec = 120.0;
     // ShootOnMove only aims and feeds this far inside our ALLIANCE ZONE: half the bumper diagonal (0.60 m for
-    // 0.927 x 0.775 m bumpers) plus 5 cm, so no corner can swing into the TRENCH or over the line while turning.
-    private static final double kBumperLengthMeters = 0.927;
-    private static final double kBumperWidthMeters = 0.775;
+    // 0.91 x 0.78 m bumpers) plus 5 cm, so no corner can swing over the line while turning.
+    private static final double kBumperLengthMeters = 0.91;
+    private static final double kBumperWidthMeters = 0.78;
     private static final double kShootZoneMarginMeters =
         Math.hypot(kBumperLengthMeters / 2.0, kBumperWidthMeters / 2.0) + 0.05;
     // Keep feeding through short aim wobbles: the on-target check must be false this long before feeding stops.
@@ -244,7 +249,8 @@ public class RobotContainer {
     private boolean isAimedAtTarget() {
         double toleranceDeg = Math.max(kMinAimToleranceDeg,
             Math.toDegrees(Math.atan2(kAimLateralToleranceMeters, shot().effectiveDistanceMeters())));
-        return Math.abs(headingErrorDeg()) < toleranceDeg;
+        double turnRateDegPerSec = Math.toDegrees(drivetrain.getState().Speeds.omegaRadiansPerSecond);
+        return Math.abs(headingErrorDeg()) < toleranceDeg && Math.abs(turnRateDegPerSec) < kMaxAimTurnRateDegPerSec;
     }
 
     /** Shoot-on-the-move solution for the current pose and velocity, at our alliance's HUB. */
@@ -291,8 +297,9 @@ public class RobotContainer {
 
     /** In the shooting zone, shooter at speed and heading on the moving-shot target. */
     private boolean readyToFeed() {
-        boolean onTarget = autoAimDebouncer.calculate(isAimedAtTarget());
-        return inShootingZone() && shooter.isAtSpeed() && onTarget && robotSpeedMps() <= kMaxShootingSpeedMps;
+        // Zone is inside the hold: an aim reached just before entering the zone must not let it feed off target.
+        boolean onTargetInZone = autoAimDebouncer.calculate(inShootingZone() && isAimedAtTarget());
+        return inShootingZone() && shooter.isAtSpeed() && onTargetInZone && robotSpeedMps() <= kMaxShootingSpeedMps;
     }
 
     /**

@@ -16,9 +16,12 @@ import edu.wpi.first.units.measure.*;
 
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 
-// Based on the 2026 Tuner X Swerve Project Generator output, adapted by hand for:
-// SDS MK4i L2, Kraken X60 drive + steer, CANcoders, Pigeon 2, 30 x 24 in frame.
-// TODO(hardware): regenerate or verify in Tuner X once the robot is built (CAN IDs, encoder offsets, inverts, gains).
+// From the team's 2026 Tuner X Swerve Project Generator output (2026-12-20): CAN IDs, CANivore "swerve",
+// encoder offsets, inverts and gains. SDS MK4i L2, Kraken X60 drive + steer, CANcoders, Pigeon 2, 30 x 24 in frame.
+// Kept by hand because the generated file had them wrong or missing:
+//   wheel radius (generated 0 in), kSpeedAt12Volts (generated 0 m/s), module positions (generated
+//   +-4.6875 / +-6.1875 in, which are half of the real half-distances), brake neutral mode, Pigeon mount pose.
+// TODO(hardware): in Tuner X, re-enter wheelbase 24.75 in / track width 18.75 in and wheel radius 2 in, then regenerate.
 // https://v6.docs.ctr-electronics.com/en/stable/docs/tuner/tuner-swerve/index.html
 public class TunerConstants {
     // Both sets of gains need to be tuned to your individual robot.
@@ -27,7 +30,7 @@ public class TunerConstants {
     // output type specified by SwerveModuleConstants.SteerMotorClosedLoopOutput
     private static final Slot0Configs steerGains = new Slot0Configs()
         .withKP(100).withKI(0).withKD(0.5)
-        .withKS(0.1).withKV(1.91).withKA(0)
+        .withKS(0.1).withKV(2.66).withKA(0)
         .withStaticFeedforwardSign(StaticFeedforwardSignValue.UseClosedLoopSign);
     // When using closed-loop control, the drive motor uses the control
     // output type specified by SwerveModuleConstants.DriveMotorClosedLoopOutput
@@ -78,11 +81,15 @@ public class TunerConstants {
         );
     private static final CANcoderConfiguration encoderInitialConfigs = new CANcoderConfiguration();
     // Configs for the Pigeon 2; leave this null to skip applying Pigeon 2 configs
-    private static final Pigeon2Configuration pigeonConfigs = null;
+    // Pigeon is mounted flat, rotated so it faces the robot's left: yaw mount pose +90 deg.
+    // TODO(hardware): verify in Tuner X that yaw INCREASES when the robot turns counter-clockwise (seen from above)
+    // and reads ~0 with the robot facing forward; if it decreases, use -90.
+    private static final Pigeon2Configuration pigeonConfigs = new Pigeon2Configuration()
+        .withMountPose(new MountPoseConfigs().withMountPoseYaw(Degrees.of(90)));
 
     // CAN bus that the devices are located on;
     // All swerve devices must share the same CAN bus
-    public static final CANBus kCANBus = new CANBus("rio", "./logs/example.hoot"); // TODO(hardware): change to your CANivore name if you add one
+    public static final CANBus kCANBus = new CANBus("swerve", "./logs/example.hoot"); // CANivore named "swerve" (Tuner X)
 
     // Measured robot speed (m/s) at 12 V applied output;
     // This is NOT the desired max robot speed - see MaxSpeed in RobotContainer instead;
@@ -97,10 +104,10 @@ public class TunerConstants {
     private static final double kSteerGearRatio = 150.0 / 7.0; // MK4i = 21.43:1
     private static final Distance kWheelRadius = Inches.of(2.0); // 4 in wheel; measure worn tread later
 
-    private static final boolean kInvertLeftSide = false;
-    private static final boolean kInvertRightSide = true;
+    private static final boolean kInvertLeftSide = true;
+    private static final boolean kInvertRightSide = false;
 
-    private static final int kPigeonId = 9;
+    private static final int kPigeonId = 0;
 
     // These are only used for simulation
     private static final MomentOfInertia kSteerInertia = KilogramSquareMeters.of(0.01);
@@ -139,12 +146,12 @@ public class TunerConstants {
 
 
     // Front Left
-    private static final int kFrontLeftDriveMotorId = 1;
-    private static final int kFrontLeftSteerMotorId = 2;
+    private static final int kFrontLeftDriveMotorId = 2;
+    private static final int kFrontLeftSteerMotorId = 1;
     private static final int kFrontLeftEncoderId = 1;
-    private static final Angle kFrontLeftEncoderOffset = Rotations.of(0.0); // TODO(hardware): calibrate in Tuner X
-    private static final boolean kFrontLeftSteerMotorInverted = true;
-    private static final boolean kFrontLeftEncoderInverted = false;
+    private static final Angle kFrontLeftEncoderOffset = Rotations.of(0.2119140625);
+    private static final boolean kFrontLeftSteerMotorInverted = false;
+    private static final boolean kFrontLeftEncoderInverted = true;
 
     private static final Distance kFrontLeftXPos = Inches.of(12.375);
     private static final Distance kFrontLeftYPos = Inches.of(9.375);
@@ -153,9 +160,9 @@ public class TunerConstants {
     private static final int kFrontRightDriveMotorId = 3;
     private static final int kFrontRightSteerMotorId = 4;
     private static final int kFrontRightEncoderId = 2;
-    private static final Angle kFrontRightEncoderOffset = Rotations.of(0.0); // TODO(hardware): calibrate in Tuner X
-    private static final boolean kFrontRightSteerMotorInverted = true;
-    private static final boolean kFrontRightEncoderInverted = false;
+    private static final Angle kFrontRightEncoderOffset = Rotations.of(0.287109375);
+    private static final boolean kFrontRightSteerMotorInverted = false;
+    private static final boolean kFrontRightEncoderInverted = true;
 
     private static final Distance kFrontRightXPos = Inches.of(12.375);
     private static final Distance kFrontRightYPos = Inches.of(-9.375);
@@ -164,9 +171,9 @@ public class TunerConstants {
     private static final int kBackLeftDriveMotorId = 5;
     private static final int kBackLeftSteerMotorId = 6;
     private static final int kBackLeftEncoderId = 3;
-    private static final Angle kBackLeftEncoderOffset = Rotations.of(0.0); // TODO(hardware): calibrate in Tuner X
-    private static final boolean kBackLeftSteerMotorInverted = true;
-    private static final boolean kBackLeftEncoderInverted = false;
+    private static final Angle kBackLeftEncoderOffset = Rotations.of(-0.44775390625);
+    private static final boolean kBackLeftSteerMotorInverted = false;
+    private static final boolean kBackLeftEncoderInverted = true;
 
     private static final Distance kBackLeftXPos = Inches.of(-12.375);
     private static final Distance kBackLeftYPos = Inches.of(9.375);
@@ -175,9 +182,9 @@ public class TunerConstants {
     private static final int kBackRightDriveMotorId = 7;
     private static final int kBackRightSteerMotorId = 8;
     private static final int kBackRightEncoderId = 4;
-    private static final Angle kBackRightEncoderOffset = Rotations.of(0.0); // TODO(hardware): calibrate in Tuner X
-    private static final boolean kBackRightSteerMotorInverted = true;
-    private static final boolean kBackRightEncoderInverted = false;
+    private static final Angle kBackRightEncoderOffset = Rotations.of(0.15576171875);
+    private static final boolean kBackRightSteerMotorInverted = false;
+    private static final boolean kBackRightEncoderInverted = true;
 
     private static final Distance kBackRightXPos = Inches.of(-12.375);
     private static final Distance kBackRightYPos = Inches.of(-9.375);
