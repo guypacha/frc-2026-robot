@@ -104,8 +104,8 @@ public class TunerConstants {
     private static final double kSteerGearRatio = 150.0 / 7.0; // MK4i = 21.43:1
     private static final Distance kWheelRadius = Inches.of(2.0); // 4 in wheel; measure worn tread later
 
-    private static final boolean kInvertLeftSide = true;
-    private static final boolean kInvertRightSide = false;
+    private static final boolean kInvertLeftSide = false; // flipped from Tuner X: on the robot all wheels drove toward the shooter
+    private static final boolean kInvertRightSide = true; // flipped, see above
 
     private static final int kPigeonId = 0;
 
