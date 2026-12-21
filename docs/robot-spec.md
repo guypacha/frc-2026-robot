@@ -80,6 +80,7 @@ Swerve values come from the team's Tuner X project (2026-12-20), then fixed on t
 - Motor: 1x Kraken X60, CAN 55. Reduction to the pinion 11.67:1 (MAXPlanetary 5:1, then 18t -> 42t).
 - Pinion: 36 teeth, 10 DP (same shaft as the 42t) -> 3.6 in pitch diameter -> 0.2873 m per pinion turn -> 0.0246 m per motor turn.
 - Travel: 0.335 m between hard stops. Positions: stowed = 0.00 m, intake = 0.325 m.
+- **Temporary (2026-12-22): the limit switch doesn't work**, so `Intake.Constants.kStowedSwitchInstalled = false`: close the intake before the code starts; soft limit at 0, no homing, motor holds it closed while enabled. It does not hold by itself when disabled.
 - Soft limit forward 0.33 m. Reverse is limited by the limit switch (no soft reverse limit).
 - Sensors: Kraken integrated encoder; REV limit switch at 0 m wired to roboRIO DIO (normally open). Kraken X60 has no limit-switch port, so the code feeds the switch into `withLimitReverseMotion(...)` and resets position to 0 whenever the switch is pressed.
 - Mounted on a **downward slope**: gravity pulls it outward. Use a constant gravity feedforward (`GravityTypeValue.Elevator_Static`, kG negative, tune it). Slope angle **TBD** (needed for better sim).

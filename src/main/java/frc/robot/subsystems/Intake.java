@@ -60,6 +60,12 @@ public class Intake extends SubsystemBase {
         public static final int kStowedSwitchDio = 5;
         /** Team measured: the DIO reads true when the stowed switch is pressed. */
         public static final boolean kStowedSwitchPressedReads = true;
+        /**
+         * TODO(hardware): false while the switch doesn't work. Then the intake trusts the motor encoder: it MUST be
+         * closed when the robot code starts, a soft limit stops it at 0 and there is no homing. Set back to true
+         * once "Intake/Stowed Switch Pressed" follows the switch.
+         */
+        public static final boolean kStowedSwitchInstalled = false;
 
         // ---- Extension geometry ----
         public static final double kExtensionGearRatio = 5.0 * 42.0 / 18.0; // motor : pinion (MAXPlanetary 5:1, then 18t -> 42t)
@@ -89,7 +95,7 @@ public class Intake extends SubsystemBase {
         public static final double kExtensionCruiseVelocityMps = 1.0; // slow for first tests; max is ~2.4
         public static final double kExtensionAccelerationMps2 = 5.0;
         public static final double kExtensionJerkMps3 = 50.0;
-        public static final double kExtensionStatorLimitAmps = 60.0;
+        public static final double kExtensionStatorLimitAmps = 30.0; // low for first tests
 
         /** Voltage applied while creeping inward to find the stowed switch. */
         public static final double kHomingVolts = -1.5;
@@ -260,7 +266,9 @@ public class Intake extends SubsystemBase {
         cfg.CurrentLimits.StatorCurrentLimitEnable = true;
         cfg.SoftwareLimitSwitch.ForwardSoftLimitEnable = true;
         cfg.SoftwareLimitSwitch.ForwardSoftLimitThreshold = Constants.kForwardSoftLimitMeters;
-        // Reverse is limited by the DIO switch via withLimitReverseMotion(), not a soft limit.
+        // Reverse is limited by the DIO switch via withLimitReverseMotion(); without a switch, by a soft limit at 0.
+        cfg.SoftwareLimitSwitch.ReverseSoftLimitEnable = !Constants.kStowedSwitchInstalled;
+        cfg.SoftwareLimitSwitch.ReverseSoftLimitThreshold = Constants.kStowPositionMeters;
         cfg.Slot0.kS = Constants.kExtensionKs;
         cfg.Slot0.kV = Constants.kExtensionKv;
         cfg.Slot0.kA = Constants.kExtensionKa;
@@ -301,6 +309,11 @@ public class Intake extends SubsystemBase {
      */
     public boolean isStowedSwitchPressed() {
         return m_stowedSwitch.get() == Constants.kStowedSwitchPressedReads;
+    }
+
+    /** The switch as used for control: never "pressed" while it is marked as not installed. */
+    private boolean switchStops() {
+        return Constants.kStowedSwitchInstalled && isStowedSwitchPressed();
     }
 
     /** True only while the intake command is active and the rollers are commanded inward. */
@@ -369,6 +382,13 @@ public class Intake extends SubsystemBase {
             setRollers(0.0);
         }
 
+        if (!Constants.kStowedSwitchInstalled) {
+            // No switch: hold 0 m with the motor (the slope pulls the intake out), no homing.
+            m_state = m_extensionPositionMeters < Constants.kStowedToleranceMeters ? State.STOWED : State.STOWING;
+            setExtensionPosition(Constants.kStowPositionMeters);
+            return;
+        }
+
         boolean switchPressed = isStowedSwitchPressed();
         if (m_extensionPositionMeters < Constants.kStowedToleranceMeters && !switchPressed) {
             // At ~0 m but the switch has not triggered: creep inward until it does.
@@ -388,7 +408,7 @@ public class Intake extends SubsystemBase {
 
     private void setExtensionPosition(double meters) {
         m_extension.setControl(
-            m_extensionRequest.withPosition(meters).withLimitReverseMotion(isStowedSwitchPressed()));
+            m_extensionRequest.withPosition(meters).withLimitReverseMotion(switchStops()));
     }
 
     private void setRollers(double surfaceSpeedMps) {
@@ -410,7 +430,7 @@ public class Intake extends SubsystemBase {
 
         // Re-zero on the rising edge of the stowed switch only.
         boolean switchPressed = isStowedSwitchPressed();
-        if (switchPressed && !m_lastSwitchPressed) {
+        if (Constants.kStowedSwitchInstalled && switchPressed && !m_lastSwitchPressed) {
             m_extension.setPosition(0.0);
             m_extensionPositionMeters = 0.0;
         }
