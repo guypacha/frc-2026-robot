@@ -82,6 +82,8 @@ public class Intake extends SubsystemBase {
         public static final double kForwardSoftLimitMeters = 0.33;
         public static final double kTravelMeters = 0.335;
         public static final double kStowedToleranceMeters = 0.01;
+        /** Without the switch, hold this far out from the closed hard stop so the motor doesn't push into it. */
+        public static final double kNoSwitchHoldMeters = 0.005;
 
         // ---- Extension Motion Magic (TODO(hardware): all placeholders, tune on robot) ----
         public static final double kExtensionKs = 0.15;
@@ -363,8 +365,9 @@ public class Intake extends SubsystemBase {
         m_lastRollerTargetMps = 0.0;
         setRollers(0.0);
         m_state = State.STOWING;
-        m_extensionTargetMeters = Constants.kStowPositionMeters;
-        setExtensionPosition(Constants.kStowPositionMeters);
+        m_extensionTargetMeters = Constants.kStowedSwitchInstalled
+            ? Constants.kStowPositionMeters : Constants.kNoSwitchHoldMeters;
+        setExtensionPosition(m_extensionTargetMeters);
     }
 
     private void driveExtended(double rollerSpeedMps, State state) {
@@ -387,7 +390,8 @@ public class Intake extends SubsystemBase {
         if (!Constants.kStowedSwitchInstalled) {
             // No switch: hold 0 m with the motor (the slope pulls the intake out), no homing.
             m_state = m_extensionPositionMeters < Constants.kStowedToleranceMeters ? State.STOWED : State.STOWING;
-            setExtensionPosition(Constants.kStowPositionMeters);
+            m_extensionTargetMeters = Constants.kNoSwitchHoldMeters;
+            setExtensionPosition(m_extensionTargetMeters);
             return;
         }
 
