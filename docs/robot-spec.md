@@ -70,17 +70,17 @@ Swerve values come from the team's Tuner X project (2026-12-20), then fixed on t
 
 ### Rollers
 - Motors: 2x Kraken X60, CAN 50 (leader) and 51 (follower, `MotorAlignmentValue.Opposed`).
-- Roller: 42 mm diameter, 2:1 reduction motor to roller.
+- Roller: 42 mm diameter, 30:14 reduction motor to roller (14t -> 30t).
 - Requirement: roller surface speed = **2x robot top speed** (~9.46 m/s).
-- **Hardware problem:** at 2:1 the max surface speed is ~6.6 m/s (Kraken ~100 rps free). 2x needs a reduction of 1.39:1 or less (1:1 gives ~13.2 m/s). Keep the gear ratio as a constant; code clamps the target to what the motor can reach and warns once.
+- **Hardware problem:** at 30:14 the max surface speed is ~6.2 m/s (Kraken ~100 rps free). 2x robot speed needs a reduction of 1.39:1 or less. The code clamps the target to what the motor can reach.
 - Control: velocity closed loop (`VelocityVoltage` with FOC), units = roller surface m/s via `SensorToMechanismRatio`.
 - Current limits: stator 60 A, supply 40 A. Neutral mode: coast.
 
 ### Extension
-- Motor: 1x Kraken X60, CAN 55. 4:1 reduction.
-- Pinion: 20 teeth, 10 DP -> 2.0 in pitch diameter -> 0.1596 m of travel per pinion turn -> 0.0399 m per motor turn.
-- Travel: 0.30 m between hard stops. Positions: stowed = 0.00 m, intake = 0.29 m.
-- Soft limit forward 0.295 m. Reverse is limited by the limit switch (no soft reverse limit).
+- Motor: 1x Kraken X60, CAN 55. Reduction to the pinion 11.67:1 (MAXPlanetary 5:1, then 18t -> 42t).
+- Pinion: 36 teeth, 10 DP (same shaft as the 42t) -> 3.6 in pitch diameter -> 0.2873 m per pinion turn -> 0.0246 m per motor turn.
+- Travel: 0.335 m between hard stops. Positions: stowed = 0.00 m, intake = 0.325 m.
+- Soft limit forward 0.33 m. Reverse is limited by the limit switch (no soft reverse limit).
 - Sensors: Kraken integrated encoder; REV limit switch at 0 m wired to roboRIO DIO (normally open). Kraken X60 has no limit-switch port, so the code feeds the switch into `withLimitReverseMotion(...)` and resets position to 0 whenever the switch is pressed.
 - Mounted on a **downward slope**: gravity pulls it outward. Use a constant gravity feedforward (`GravityTypeValue.Elevator_Static`, kG negative, tune it). Slope angle **TBD** (needed for better sim).
 - Control: Motion Magic position (`MotionMagicVoltage` with FOC), units = meters via `SensorToMechanismRatio`.
@@ -90,8 +90,8 @@ Swerve values come from the team's Tuner X project (2026-12-20), then fixed on t
 ### Behavior
 | Input | Action |
 |---|---|
-| Hold R1 | Extend to 0.29 m. Rollers start **intaking** once the extension passes mid-travel (0.145 m). |
-| Hold L1 | Extend to 0.29 m. Rollers start **reversed (dump)** once past mid-travel. |
+| Hold R1 | Extend to 0.325 m. Rollers start **intaking** once the extension passes mid-travel (0.1625 m). |
+| Hold L1 | Extend to 0.325 m. Rollers start **reversed (dump)** once past mid-travel. |
 | Release | Retract to 0 m. Rollers keep their current direction until the extension passes mid-travel inward, then stop. |
 | R1 and L1 together | R1 wins (intake). |
 
@@ -102,7 +102,7 @@ Swerve values come from the team's Tuner X project (2026-12-20), then fixed on t
 
 **Job:** a belt floor that carries FUEL from the intake/hopper to the kicker.
 
-- Motor: 1x Kraken X60 (TalonFX), CAN 25. Gear ratio 45:1. Sensor: built-in encoder only.
+- Motor: 1x Kraken X60 (TalonFX), CAN 25. Gear ratio 6.67:1 (5:1, then 18t -> 24t pulley). Sensor: built-in encoder only.
 - Gravity: none (only the weight of the balls on the belt).
 - Control: open-loop voltage (`VoltageOut`), speeds as a fraction of 12 V:
   - **Feed:** 80% (9.6 V).
@@ -115,29 +115,29 @@ Swerve values come from the team's Tuner X project (2026-12-20), then fixed on t
   - While the intake is **dumping** (L1 held, rollers running outward): indexer runs backward at low speed.
   - **Feed** only when the shooter reports it is at speed. The shooter does not exist yet, so the code exposes a `feed()` command and a "shooter ready" condition that the shooter will provide later; until then feeding never happens.
   - Otherwise: stopped.
-- Telemetry: applied voltage, belt velocity (motor rps / 45), current, state (STOPPED / INTAKE_ASSIST / DUMPING / FEEDING).
-- Simulation: `DCMotorSim` (Kraken X60, 45:1, small inertia).
+- Telemetry: applied voltage, belt velocity (motor rps / 6.67), current, state (STOPPED / INTAKE_ASSIST / DUMPING / FEEDING).
+- Simulation: `DCMotorSim` (Kraken X60, 6.67:1, small inertia).
 
 ## Mechanism: Kicker
 
 **Job:** feeds FUEL from the indexer into the shooter at high speed.
 
-- Motor: 1x Kraken X60 (TalonFX), CAN **35**. Gear ratio 1.5:1. Sensor: built-in encoder only.
+- Motor: 1x Kraken X60 (TalonFX), CAN **35**. Gear ratio 2:1 (18t -> 36t). Sensor: built-in encoder only.
 - Wheels: 2 in diameter. Control: velocity closed loop (`VelocityVoltage` with FOC) in wheel surface speed (m/s). **Target = 80% of the shooter's current target surface speed**, only while the shooter is at its target speed; otherwise stopped.
-- Hardware limit: at 1.5:1 the kicker tops out at about 10.6 m/s surface speed 80% of the shooter is about 8 m/s at 2500 rpm but about 13 m/s at 4100 rpm. **When the target is above ~90% of the max, the kicker just runs at full speed (12 V)** (user rule, 2026-12-18), with a one-time driver-station warning. A faster ratio (e.g. 1:1, about 16 m/s) is needed to keep up.
+- Hardware limit: at 2:1 the kicker tops out at about 8 m/s surface speed; 80% of the shooter is about 8 m/s already at 2500 rpm. **When the target is above ~90% of the max, the kicker just runs at full speed (12 V)** (user rule, 2026-12-18), with a one-time driver-station warning. A faster ratio (e.g. 1:1, about 16 m/s) is needed to keep up.
 - Runs together with the indexer's feed (both use the same "shooter ready" condition). The shooter doesn't exist yet, so the condition is a placeholder that is always false.
 - Positive output = FUEL goes into the shooter. TODO(hardware): verify direction.
 - Neutral mode: **brake** (stops fast so a staged ball doesn't roll into the shooter). Current limit: stator 60 A, supply 40 A (placeholders).
 - Driver buttons: none.
 - Telemetry: applied volts, target surface speed (m/s), surface speed (m/s), stator current, state (STOPPED / FEEDING).
-- Simulation: `DCMotorSim` (Kraken X60, 1.5:1, small inertia).
+- Simulation: `DCMotorSim` (Kraken X60, 2:1, small inertia).
 
 ## Mechanism: Shooter
 
 **Job:** launch FUEL into the HUB. Flywheel only: no hood, no turret.
 
 - Motors: 4x Kraken X60 (TalonFX) in 2 gearboxes, CAN 40-43. Gearbox A = 40 (leader) + 41 (follower, aligned). Gearbox B = 42 + 43 (followers, **opposed**: that gearbox is mounted inverted). TODO(hardware): motor type assumed Kraken X60; verify directions.
-- Gear ratio 1:1. Shooter wheel 3 in diameter.
+- Gear ratio motor:wheel 0.85:1 (40t motor -> 34t, then 18:18 pulley), so wheels turn 1.18x motor speed. Shooter wheel 3 in diameter. Backspin: 1 in sushi wheels geared off the same gearbox (30 -> 20, assumed 1.5x the shooter shaft).
 - Sensor: built-in encoders (leader velocity).
 - Control: velocity closed loop on the leader (`VelocityVoltage` with FOC), in flywheel RPM/RPS. Coast mode. Current limits: stator 80 A, supply 50 A (placeholders).
 - **Target speed from distance to the HUB:** distance = robot pose (odometry + vision) to the alliance HUB center. Lookup table (interpolated), placeholder values to tune on the real robot:
@@ -147,7 +147,7 @@ Swerve values come from the team's Tuner X project (2026-12-20), then fixed on t
 - **Idle (no R2):** while the robot is inside our ALLIANCE ZONE (within 158.6 in / 4.03 m of our alliance wall, per the game manual), the shooter pre-spins at **2000 rpm** (placeholder) so R2 doesn't start from 0 and cause a current spike. Outside the zone: stopped (coast). User request 2026-12-18.
 - **Feeding is automatic:** while R2 is held and the shooter is at speed, the indexer feeds (80%) and the kicker runs at full speed (this is the "shooter ready" condition both of them were waiting for).
 - Telemetry: target rpm, measured rpm, distance to HUB, at-speed, leader stator current, state (IDLE / SPINNING_UP / READY); "At speed"/READY only matter while R2 is held, since feeding requires R2.
-- Simulation: `FlywheelSim` (4x Kraken X60, 1:1, inertia from a 3 in wheel stack, TODO guess).
+- Simulation: `FlywheelSim` (4x Kraken X60, 0.85:1, inertia from a 3 in wheel stack, TODO guess).
 
 ## Vision: Limelight 3G
 

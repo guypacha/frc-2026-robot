@@ -38,7 +38,7 @@ public class Kicker extends SubsystemBase {
         private Constants() {}
 
         public static final int kMotorId = 35;
-        public static final double kGearRatio = 1.5; // motor : kicker roller
+        public static final double kGearRatio = 36.0 / 18.0; // motor : kicker roller (18t -> 36t)
 
         public static final double kWheelDiameterMeters = 0.0508; // 2 in
         /** Kicker surface speed as a fraction of the shooter's surface speed. */
@@ -46,7 +46,7 @@ public class Kicker extends SubsystemBase {
 
         public static final double kMotorFreeSpeedRps = 100.0; // Kraken X60 FOC free speed (approx.)
         public static final double kUsableFraction = 0.9;
-        /** Max kicker wheel surface speed at free speed, m/s (about 10.6 at 1.5:1). */
+        /** Max kicker wheel surface speed at free speed, m/s (about 8.0 at 2:1). */
         public static final double kMaxSurfaceSpeedMps =
             kMotorFreeSpeedRps * Math.PI * kWheelDiameterMeters / kGearRatio;
         /** Highest surface speed we will command, m/s. */

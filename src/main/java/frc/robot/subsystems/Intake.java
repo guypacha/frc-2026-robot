@@ -61,8 +61,8 @@ public class Intake extends SubsystemBase {
         public static final boolean kStowedSwitchPressedReads = true;
 
         // ---- Extension geometry ----
-        public static final double kExtensionGearRatio = 4.0; // motor : pinion
-        public static final double kPinionPitchDiameterMeters = 0.0508; // 20T, 10 DP = 2.0 in
+        public static final double kExtensionGearRatio = 5.0 * 42.0 / 18.0; // motor : pinion (MAXPlanetary 5:1, then 18t -> 42t)
+        public static final double kPinionPitchDiameterMeters = 0.09144; // 36T, 10 DP = 3.6 in
         public static final double kPinionPitchRadiusMeters = kPinionPitchDiameterMeters / 2.0;
         /** Motor rotations per meter of travel is this value; used as SensorToMechanismRatio (position in meters). */
         public static final double kExtensionRotorRotationsPerMeter =
@@ -70,32 +70,32 @@ public class Intake extends SubsystemBase {
 
         // ---- Extension positions ----
         public static final double kStowPositionMeters = 0.0;
-        public static final double kIntakePositionMeters = 0.29;
-        public static final double kMidPositionMeters = 0.145;
-        public static final double kForwardSoftLimitMeters = 0.295;
-        public static final double kTravelMeters = 0.30;
+        public static final double kIntakePositionMeters = 0.325;
+        public static final double kMidPositionMeters = 0.1625;
+        public static final double kForwardSoftLimitMeters = 0.33;
+        public static final double kTravelMeters = 0.335;
         public static final double kStowedToleranceMeters = 0.01;
 
         // ---- Extension Motion Magic (TODO(hardware): all placeholders, tune on robot) ----
         public static final double kExtensionKs = 0.15;
-        public static final double kExtensionKv = 3.0; // V per (m/s)
+        public static final double kExtensionKv = 4.9; // V per (m/s): 12 V / ~2.46 m/s free speed
         public static final double kExtensionKa = 0.0;
         public static final double kExtensionKp = 40.0; // V per m
         public static final double kExtensionKi = 0.0;
         public static final double kExtensionKd = 0.0;
         // Negative: the mounting slope pulls the extension OUT. TODO(hardware): tune; slope angle TBD.
         public static final double kExtensionKg = -0.2;
-        public static final double kExtensionCruiseVelocityMps = 2.5;
-        public static final double kExtensionAccelerationMps2 = 10.0;
-        public static final double kExtensionJerkMps3 = 100.0;
+        public static final double kExtensionCruiseVelocityMps = 1.0; // slow for first tests; max is ~2.4
+        public static final double kExtensionAccelerationMps2 = 5.0;
+        public static final double kExtensionJerkMps3 = 50.0;
         public static final double kExtensionStatorLimitAmps = 60.0;
 
         /** Voltage applied while creeping inward to find the stowed switch. */
         public static final double kHomingVolts = -1.5;
 
         // ---- Rollers ----
-        // TODO(hardware): spec says 2:1 only reaches ~6.6 m/s; 2x robot speed needs <= 1.39:1.
-        public static final double kRollerGearRatio = 2.0; // motor : roller
+        // TODO(hardware): 30:14 only reaches ~6.2 m/s; 2x robot speed needs <= 1.39:1.
+        public static final double kRollerGearRatio = 30.0 / 14.0; // motor : roller (14t -> 30t)
         public static final double kRollerDiameterMeters = 0.042;
         public static final double kRollerRotorRotationsPerMeter =
             kRollerGearRatio / (Math.PI * kRollerDiameterMeters);
@@ -121,7 +121,7 @@ public class Intake extends SubsystemBase {
         // ---- Simulation ----
         // TODO(hardware): carriage mass is a guess. Slope angle TBD, so gravity is not simulated.
         public static final double kSimCarriageMassKg = 3.0;
-        public static final double kSimMaxHeightMeters = 0.30;
+        public static final double kSimMaxHeightMeters = 0.335;
         public static final double kSimSwitchPressedMeters = 0.002;
         // TODO(hardware): roller inertia is a guess.
         public static final double kSimRollerInertiaKgM2 = 0.001;

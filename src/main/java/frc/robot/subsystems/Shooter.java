@@ -49,8 +49,11 @@ public class Shooter extends SubsystemBase {
         // TODO(hardware): verify the leader direction (positive = shoots out the back); flip if not.
         public static final InvertedValue kLeaderInverted = InvertedValue.CounterClockwise_Positive;
 
-        /** Motor : wheel. Spec: 1:1. */
-        public static final double kGearRatio = 1.0;
+        /**
+         * Motor : wheel. 40t on the motor driving 34t, then an 18:18 pulley, so the wheels turn 1.18x motor speed.
+         * The 1 in backspin sushi wheels are geared off the same gearbox (30 -> 20, 1.5x the shooter shaft).
+         */
+        public static final double kGearRatio = 34.0 / 40.0;
         public static final double kWheelDiameterMeters = 0.0762; // 3 in
 
         // ---- Current limits (spec: placeholders) ----
@@ -59,7 +62,7 @@ public class Shooter extends SubsystemBase {
 
         // ---- Velocity gains (TODO(hardware): placeholders, tune on the robot; units are volts per rps) ----
         public static final double kS = 0.1;
-        public static final double kVVoltsPerRps = 0.12; // ~12 V at 100 rps (Kraken free speed)
+        public static final double kVVoltsPerRps = 0.12 * kGearRatio; // per wheel rps: ~12 V at 100 motor rps
         public static final double kP = 0.1;
 
         // ---- Distance (m) -> flywheel rpm table (spec placeholders, tune on the robot) ----

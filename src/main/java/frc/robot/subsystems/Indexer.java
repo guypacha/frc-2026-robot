@@ -34,7 +34,7 @@ public class Indexer extends SubsystemBase {
         private Constants() {}
 
         public static final int kMotorId = 25;
-        public static final double kGearRatio = 45.0; // motor : belt roller
+        public static final double kGearRatio = 5.0 * 24.0 / 18.0; // motor : belt roller (5:1, then 18t -> 24t pulley)
 
         public static final double kNominalVolts = 12.0;
         public static final double kFeedVolts = 0.80 * kNominalVolts;
