@@ -82,8 +82,8 @@ public class TunerConstants {
     private static final CANcoderConfiguration encoderInitialConfigs = new CANcoderConfiguration();
     // Configs for the Pigeon 2; leave this null to skip applying Pigeon 2 configs
     // Pigeon is mounted flat, rotated so it faces the robot's left: yaw mount pose +90 deg.
-    // TODO(hardware): verify in Tuner X that yaw INCREASES when the robot turns counter-clockwise (seen from above)
-    // and reads ~0 with the robot facing forward; if it decreases, use -90.
+    // TODO(hardware): check the axes printed on the Pigeon: Z must point UP (then yaw increases counter-clockwise),
+    // and the X arrow should point to the robot's left. If X points right, use -90.
     private static final Pigeon2Configuration pigeonConfigs = new Pigeon2Configuration()
         .withMountPose(new MountPoseConfigs().withMountPoseYaw(Degrees.of(90)));
 
