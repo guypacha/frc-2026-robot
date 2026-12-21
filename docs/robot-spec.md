@@ -45,7 +45,7 @@ CTRE IDs are unique **per device type**, so a TalonFX and a CANcoder may share a
 | 42 | Shooter flywheel, gearbox B (follows 40, opposed) |
 | 43 | Shooter flywheel, gearbox B (follows 40, opposed) |
 
-Swerve encoder offsets, steer/encoder inverts and side inverts come from the team's Tuner X project (2026-12-20). The generated file had wheel radius 0, speed 0 and module positions ±4.6875/±6.1875 in; the code keeps 2 in, 4.73 m/s and ±12.375/±9.375 in (confirmed by the team) until Tuner X is regenerated.
+Swerve values come from the team's Tuner X project (2026-12-20), then fixed on the robot (2026-12-21): drive sides flipped (drove backward), steer inverts and CANcoder direction flipped with offsets negated (steering was mirrored). The generated file had wheel radius 0, speed 0 and module positions ±4.6875/±6.1875 in; the code keeps 2 in, 4.73 m/s and ±12.375/±9.375 in (confirmed by the team) until Tuner X is regenerated.
 
 ### roboRIO DIO map
 
