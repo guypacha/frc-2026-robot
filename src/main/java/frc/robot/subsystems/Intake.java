@@ -17,6 +17,7 @@ import com.ctre.phoenix6.signals.GravityTypeValue;
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
+import com.ctre.phoenix6.sim.ChassisReference;
 import com.ctre.phoenix6.sim.TalonFXSimState;
 
 import edu.wpi.first.math.system.plant.DCMotor;
@@ -213,6 +214,8 @@ public class Intake extends SubsystemBase {
                     DCMotor.getKrakenX60Foc(2), Constants.kSimRollerInertiaKgM2, Constants.kRollerGearRatio),
                 DCMotor.getKrakenX60Foc(2));
             m_switchSim = new DIOSim(m_stowedSwitch);
+            // Match the extension motor inversion so the simulated sensor counts the same way as the robot.
+            m_extensionSim.Orientation = ChassisReference.Clockwise_Positive;
             m_switchSim.setValue(Constants.kStowedSwitchPressedReads); // pressed at 0 m
         }
 
@@ -250,8 +253,8 @@ public class Intake extends SubsystemBase {
         TalonFXConfiguration cfg = new TalonFXConfiguration();
         // Brake: hold the extension where it is (it sits on a slope that pulls it outward).
         cfg.MotorOutput.NeutralMode = NeutralModeValue.Brake;
-        // TODO(hardware): verify positive = extending; flip if not.
-        cfg.MotorOutput.Inverted = InvertedValue.CounterClockwise_Positive;
+        // Verified on the robot (2026-12-22): pulling the intake out read negative with CounterClockwise, so flipped.
+        cfg.MotorOutput.Inverted = InvertedValue.Clockwise_Positive;
         cfg.Feedback.SensorToMechanismRatio = Constants.kExtensionRotorRotationsPerMeter;
         cfg.CurrentLimits.StatorCurrentLimit = Constants.kExtensionStatorLimitAmps;
         cfg.CurrentLimits.StatorCurrentLimitEnable = true;
