@@ -17,7 +17,7 @@ Values marked **TBD** are not decided yet. Code must keep them as clearly named 
 | Drive + steer motors | Kraken X60 (TalonFX), Phoenix Pro licensed |
 | Module encoders | CANcoder on each module |
 | Gyro | Pigeon 2.0, CAN ID 0, on the `swerve` CANivore. Mounted flat and upside down, printed X to the back, Y to the left: mount pose yaw 180° + roll 180° (TODO(hardware): confirm yaw increases counter-clockwise) |
-| Vision | Limelight 3G, network name `limelight-gg` (team wrote "limelight gg"; hostnames can't contain spaces), mount position **TBD** |
+| Vision | Limelight 3G, network name `limelight-gg` (team wrote "limelight gg"; hostnames can't contain spaces), mount: 9 cm behind center (toward shooter), centered, 70 cm up, no tilt; facing direction TBD |
 | CAN buses | Swerve (8 TalonFX, 4 CANcoders, Pigeon): CANivore `swerve` (from Tuner X). Intake, indexer, kicker, shooter: CANivore `subsystems` (team, 2026-12-20) |
 | Theoretical top speed | ~4.73 m/s at 12 V (measure on the real robot) |
 | Driver controller | PS5 controller on port 0 (the user names buttons R1/L1) |
@@ -152,9 +152,9 @@ Swerve values come from the team's Tuner X project (2026-12-20), then fixed on t
 ## Vision: Limelight 3G
 
 - Network name: `limelight-gg`. Localization: **MegaTag2** (`botpose_orb_wpiblue`), fused into the CTRE swerve pose estimator.
-- **Camera mount position is ASSUMED (simulation only). CHANGE IT when the robot is built**, both in `Vision.Constants` and in the Limelight web UI (Settings > Robot-space pose):
-  - forward **0.30 m**, side (right) **0.00 m**, up **0.50 m** from robot center on the floor
-  - roll **0°**, pitch **20°** (tilted up), yaw **0°** (facing robot front)
+- Camera mount (measured by the team, 2026-12-21), in `Vision.Constants`; the code sends it to the Limelight:
+  - forward **-0.09 m** (behind center, toward the shooter), side **0.00 m**, up **0.70 m** from robot center on the floor
+  - roll **0°**, pitch **0°**, yaw **0° (assumed: facing the intake; 180° if it faces the shooter)**
 - Every loop: send the robot yaw (from the drivetrain pose, which comes from the Pigeon 2) with `SetRobotOrientation`.
 - Reject a measurement when: no estimate / 0 tags; robot spinning faster than 360°/s (Limelight docs guidance); average tag distance > 5 m (tunable); pose outside the field.
 - Std devs: x/y 0.7 m (docs default), heading 9999999 (trust the Pigeon, not vision).
