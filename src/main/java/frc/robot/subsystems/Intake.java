@@ -222,8 +222,8 @@ public class Intake extends SubsystemBase {
             m_switchSim = new DIOSim(m_stowedSwitch);
             // Match the extension motor inversion so the simulated sensor counts the same way as the robot.
             m_extensionSim.Orientation = ChassisReference.Clockwise_Positive;
-            m_rollerLeaderSim.Orientation = ChassisReference.Clockwise_Positive;
-            m_rollerFollowerSim.Orientation = ChassisReference.CounterClockwise_Positive; // opposed to the leader
+            m_rollerLeaderSim.Orientation = ChassisReference.CounterClockwise_Positive;
+            m_rollerFollowerSim.Orientation = ChassisReference.Clockwise_Positive; // opposed to the leader
             m_switchSim.setValue(Constants.kStowedSwitchPressedReads); // pressed at 0 m
         }
 
@@ -289,8 +289,8 @@ public class Intake extends SubsystemBase {
         TalonFXConfiguration cfg = new TalonFXConfiguration();
         // Coast: rollers just spin down; no need to stop them hard.
         cfg.MotorOutput.NeutralMode = NeutralModeValue.Coast;
-        // Verified on the robot (2026-12-22): CounterClockwise ran the rollers backwards, so flipped.
-        cfg.MotorOutput.Inverted = InvertedValue.Clockwise_Positive;
+        // Set on the robot (2026-12-22) so R1 pulls FUEL in and L1 pushes it out.
+        cfg.MotorOutput.Inverted = InvertedValue.CounterClockwise_Positive;
         cfg.Feedback.SensorToMechanismRatio = Constants.kRollerRotorRotationsPerMeter;
         cfg.CurrentLimits.StatorCurrentLimit = Constants.kRollerStatorLimitAmps;
         cfg.CurrentLimits.StatorCurrentLimitEnable = true;

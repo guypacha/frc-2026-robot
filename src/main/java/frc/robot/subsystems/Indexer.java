@@ -9,6 +9,7 @@ import com.ctre.phoenix6.controls.VoltageOut;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
+import com.ctre.phoenix6.sim.ChassisReference;
 import com.ctre.phoenix6.sim.TalonFXSimState;
 
 import edu.wpi.first.math.system.plant.DCMotor;
@@ -44,8 +45,8 @@ public class Indexer extends SubsystemBase {
         public static final double kDumpVolts = -0.15 * kNominalVolts;
 
         public static final double kStatorLimitAmps = 40.0; // TODO(hardware): placeholder
-        // TODO(hardware): verify positive output moves FUEL toward the kicker; flip if not.
-        public static final InvertedValue kInverted = InvertedValue.CounterClockwise_Positive;
+        // Set on the robot (2026-12-22): positive = FUEL toward the kicker (intake and feed). Verify when feeding the shooter.
+        public static final InvertedValue kInverted = InvertedValue.Clockwise_Positive;
 
         // ---- Simulation ----
         // TODO(hardware): belt inertia (reflected to the belt roller) is a guess.
@@ -71,6 +72,7 @@ public class Indexer extends SubsystemBase {
     private DCMotorSim m_beltSim;
 
     public Indexer() {
+        m_motorSim.Orientation = ChassisReference.Clockwise_Positive; // match kInverted
         TalonFXConfiguration cfg = new TalonFXConfiguration();
         // Brake: hold balls in place on the belt when stopped.
         cfg.MotorOutput.NeutralMode = NeutralModeValue.Brake;
