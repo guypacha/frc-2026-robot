@@ -16,7 +16,7 @@ Values marked **TBD** are not decided yet. Code must keep them as clearly named 
 | Drivetrain | Swerve, SDS MK4i, L2 ratio (6.746:1 drive, 150/7 steer, couple 50/14), 4 in wheels |
 | Drive + steer motors | Kraken X60 (TalonFX), Phoenix Pro licensed |
 | Module encoders | CANcoder on each module |
-| Gyro | Pigeon 2.0, CAN ID 0, on the `swerve` CANivore. Mounted flat, facing the robot's left: mount pose yaw +90° (TODO(hardware): check the printed axes: Z up, X to the left) |
+| Gyro | Pigeon 2.0, CAN ID 0, on the `swerve` CANivore. Mounted flat and upside down, printed X to the back, Y to the left: mount pose yaw 180° + roll 180° (TODO(hardware): confirm yaw increases counter-clockwise) |
 | Vision | Limelight 3G, network name `limelight-gg` (team wrote "limelight gg"; hostnames can't contain spaces), mount position **TBD** |
 | CAN buses | Swerve (8 TalonFX, 4 CANcoders, Pigeon): CANivore `swerve` (from Tuner X). Intake, indexer, kicker, shooter: CANivore `subsystems` (team, 2026-12-20) |
 | Theoretical top speed | ~4.73 m/s at 12 V (measure on the real robot) |
