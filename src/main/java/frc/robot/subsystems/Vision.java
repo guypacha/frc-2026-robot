@@ -25,14 +25,14 @@ public class Vision extends SubsystemBase {
         public static final String kLimelightName = "limelight-gg";
 
         // Measured on the robot (team, 2026-12-21). The code sends this to the Limelight itself.
-        // TODO(hardware): yaw 0 = camera faces the intake; use 180 if it faces the shooter (not confirmed yet).
+        // The camera faces the shooter (back of the robot), hence yaw 180.
         // Forward/side(right)/up in meters, angles in degrees.
         public static final double kCameraForwardMeters = -0.09;
         public static final double kCameraSideRightMeters = 0.00;
         public static final double kCameraUpMeters = 0.70;
         public static final double kCameraRollDeg = 0.0;
         public static final double kCameraPitchDeg = 0.0;
-        public static final double kCameraYawDeg = 0.0;
+        public static final double kCameraYawDeg = 180.0;
 
         public static final double kMaxYawRateDegPerSec = 360.0;
         public static final double kMaxAvgTagDistMeters = 5.0;
