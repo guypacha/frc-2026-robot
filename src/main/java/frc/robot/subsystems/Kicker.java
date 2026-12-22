@@ -66,6 +66,9 @@ public class Kicker extends SubsystemBase {
         // Reversed on the real robot 2026-12-22: CCW spun away from the shooter and stalled against the indexer.
         public static final InvertedValue kInverted = InvertedValue.Clockwise_Positive;
 
+        /** Dashboard entry: kicker roller rpm while shooting. 0 = follow the shooter. Max about 3000. */
+        public static final String kTuningRpmKey = "Tuning/Kicker RPM";
+
         // ---- Simulation ----
         // TODO(hardware): roller inertia (reflected to the roller) is a guess.
         public static final double kSimInertiaKgM2 = 0.001;
@@ -120,6 +123,7 @@ public class Kicker extends SubsystemBase {
                 DCMotor.getKrakenX60Foc(1));
         }
 
+        SmartDashboard.putNumber(Constants.kTuningRpmKey, 0.0);
         setDefaultCommand(stop());
     }
 
@@ -143,7 +147,7 @@ public class Kicker extends SubsystemBase {
      */
     public Command feed(DoubleSupplier targetSurfaceSpeedMps) {
         return runEnd(() -> {
-            double requested = Math.max(0.0, targetSurfaceSpeedMps.getAsDouble());
+            double requested = Math.max(0.0, tunedSpeedMps(targetSurfaceSpeedMps.getAsDouble()));
             boolean outOfReach = requested > Constants.kMaxCommandSurfaceSpeedMps;
             if (outOfReach && !m_clamping) {
                 DriverStation.reportWarning(
@@ -167,6 +171,15 @@ public class Kicker extends SubsystemBase {
         }).withName("Kicker.feed");
     }
 
+    /** The given speed, unless a tuning roller rpm is typed on the dashboard (never on FMS). */
+    private double tunedSpeedMps(double speedMps) {
+        double rpm = SmartDashboard.getNumber(Constants.kTuningRpmKey, 0.0);
+        if (rpm > 0.0 && !DriverStation.isFMSAttached()) {
+            return rpm / 60.0 * Math.PI * Constants.kWheelDiameterMeters;
+        }
+        return speedMps;
+    }
+
     /** Stop (coast). Default command. */
     public Command stop() {
         return run(() -> drive(0.0, State.STOPPED)).withName("Kicker.stop");
@@ -184,6 +197,8 @@ public class Kicker extends SubsystemBase {
     public void periodic() {
         BaseStatusSignal.refreshAll(m_velocity, m_statorCurrent, m_motorVoltage);
         SmartDashboard.putNumber("Kicker/Applied Volts", m_motorVoltage.getValueAsDouble());
+        SmartDashboard.putNumber("Kicker/Roller RPM",
+            m_velocity.getValueAsDouble() / (Math.PI * Constants.kWheelDiameterMeters) * 60.0);
         SmartDashboard.putNumber("Kicker/Target Surface Speed (mps)", m_targetSurfaceSpeedMps);
         SmartDashboard.putNumber("Kicker/Surface Speed (mps)", m_velocity.getValueAsDouble());
         SmartDashboard.putNumber("Kicker/Stator Current (A)", m_statorCurrent.getValueAsDouble());

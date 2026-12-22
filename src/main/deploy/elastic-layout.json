@@ -838,7 +838,7 @@
         "layouts": [],
         "containers": [
           {
-            "title": "TYPE RPM HERE (0 = table)",
+            "title": "TYPE SHOOTER RPM (0 = table)",
             "x": 0.0,
             "y": 0.0,
             "width": 384,
@@ -901,6 +901,58 @@
             "type": "Text Display",
             "properties": {
               "topic": "/SmartDashboard/Shooter/Measured RPM",
+              "period": 0.06,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "TYPE KICKER RPM (0 = auto)",
+            "x": 0.0,
+            "y": 256.0,
+            "width": 384,
+            "height": 128,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Tuning/Kicker RPM",
+              "period": 0.06,
+              "show_submit_button": true
+            }
+          },
+          {
+            "title": "Kicker RPM",
+            "x": 384.0,
+            "y": 256.0,
+            "width": 384,
+            "height": 128,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Kicker/Roller RPM",
+              "period": 0.06,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "TYPE INDEXER % (0 = 40%)",
+            "x": 0.0,
+            "y": 384.0,
+            "width": 384,
+            "height": 128,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Tuning/Indexer Percent",
+              "period": 0.06,
+              "show_submit_button": true
+            }
+          },
+          {
+            "title": "Indexer Volts",
+            "x": 384.0,
+            "y": 384.0,
+            "width": 384,
+            "height": 128,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Indexer/Applied Volts",
               "period": 0.06,
               "show_submit_button": false
             }

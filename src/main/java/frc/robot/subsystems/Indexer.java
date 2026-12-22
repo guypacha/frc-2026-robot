@@ -48,6 +48,9 @@ public class Indexer extends SubsystemBase {
         // Set on the robot (2026-12-22): positive = FUEL toward the kicker (intake and feed). Verify when feeding the shooter.
         public static final InvertedValue kInverted = InvertedValue.Clockwise_Positive;
 
+        /** Dashboard entry: feed power while shooting, in percent. 0 = kFeedVolts. */
+        public static final String kTuningPercentKey = "Tuning/Indexer Percent";
+
         // ---- Simulation ----
         // TODO(hardware): belt inertia (reflected to the belt roller) is a guess.
         public static final double kSimInertiaKgM2 = 0.002;
@@ -93,6 +96,7 @@ public class Indexer extends SubsystemBase {
                 DCMotor.getKrakenX60Foc(1));
         }
 
+        SmartDashboard.putNumber(Constants.kTuningPercentKey, 0.0);
         setDefaultCommand(stop());
     }
 
@@ -124,7 +128,16 @@ public class Indexer extends SubsystemBase {
 
     /** Full-speed belt toward the kicker. */
     public Command feed() {
-        return runEnd(() -> drive(Constants.kFeedVolts, State.FEEDING), this::stopMotor).withName("Indexer.feed");
+        return runEnd(() -> drive(feedVolts(), State.FEEDING), this::stopMotor).withName("Indexer.feed");
+    }
+
+    /** Feed voltage, unless a tuning percent is typed on the dashboard (never on FMS). */
+    private double feedVolts() {
+        double percent = SmartDashboard.getNumber(Constants.kTuningPercentKey, 0.0);
+        if (percent > 0.0 && !DriverStation.isFMSAttached()) {
+            return Math.min(percent, 100.0) / 100.0 * Constants.kNominalVolts;
+        }
+        return Constants.kFeedVolts;
     }
 
     /** Stops the belt when a run command ends. Default commands can't do it inside an auto, which holds the indexer. */
