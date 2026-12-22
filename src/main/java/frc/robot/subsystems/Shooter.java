@@ -61,7 +61,7 @@ public class Shooter extends SubsystemBase {
         public static final double kSupplyLimitAmps = 50.0;
 
         // ---- Velocity gains (TODO(hardware): placeholders, tune on the robot; units are volts per rps) ----
-        public static final double kS = 0.1;
+        public static final double kS = 0.25; // measured: 0.1 ran ~90 rpm under target at 2000 and 2850 rpm
         public static final double kVVoltsPerRps = 0.12 * kGearRatio; // per wheel rps: ~12 V at 100 motor rps
         public static final double kP = 0.1;
 
