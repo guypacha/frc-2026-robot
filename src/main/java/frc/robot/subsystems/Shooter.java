@@ -93,6 +93,14 @@ public class Shooter extends SubsystemBase {
          */
         public static final double kIdleRpm = 2000.0;
         public static final double kAtSpeedDebounceSeconds = 0.1;
+        /**
+         * Once at speed, stay "at speed" until the error passes this wider band, so feeding doesn't stutter when
+         * FUEL loads the flywheel or the speed ripples. TODO(tune): tighten once the shooter gains are tuned.
+         */
+        public static final double kHoldToleranceFraction = 0.15;
+        public static final double kHoldMinToleranceRpm = 300.0;
+        /** A target change bigger than this must reach the tight tolerance again before feeding. */
+        public static final double kNewTargetRpm = 200.0;
 
         // ---- Simulation ----
         // TODO(hardware): inertia is a guess for a 3 in wheel stack.
@@ -229,6 +237,9 @@ public class Shooter extends SubsystemBase {
     }
 
     private void setTargetRpm(double rpm) {
+        if (Math.abs(rpm - m_targetRpm) > Constants.kNewTargetRpm) {
+            m_atSpeed = m_atSpeedDebouncer.calculate(false);
+        }
         m_targetRpm = rpm;
         if (rpm <= 0.0) {
             m_leader.setControl(m_neutralRequest);
@@ -260,9 +271,16 @@ public class Shooter extends SubsystemBase {
         m_measuredRpm = m_velocity.getValueAsDouble() * 60.0;
         m_distanceMeters = m_distanceToHubMeters.getAsDouble();
 
-        double toleranceRpm = Math.max(Constants.kToleranceFraction * m_targetRpm, Constants.kMinToleranceRpm);
-        boolean within = Math.abs(m_measuredRpm - m_targetRpm) <= toleranceRpm;
-        m_atSpeed = m_atSpeedDebouncer.calculate(within && m_targetRpm > 0.0) && m_targetRpm > 0.0;
+        // Hysteresis: tight band (debounced) to become ready, wider band to stay ready.
+        double toleranceRpm = m_atSpeed
+            ? Math.max(Constants.kHoldToleranceFraction * m_targetRpm, Constants.kHoldMinToleranceRpm)
+            : Math.max(Constants.kToleranceFraction * m_targetRpm, Constants.kMinToleranceRpm);
+        boolean within = m_targetRpm > 0.0 && Math.abs(m_measuredRpm - m_targetRpm) <= toleranceRpm;
+        if (!m_atSpeed) {
+            m_atSpeed = m_atSpeedDebouncer.calculate(within);
+        } else if (!within) {
+            m_atSpeed = m_atSpeedDebouncer.calculate(false);
+        }
 
         m_state = m_targetRpm <= 0.0 ? State.IDLE : (m_atSpeed ? State.READY : State.SPINNING_UP);
 
