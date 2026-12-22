@@ -10,6 +10,7 @@ import com.ctre.phoenix6.controls.VoltageOut;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
+import com.ctre.phoenix6.sim.ChassisReference;
 import com.ctre.phoenix6.sim.TalonFXSimState;
 
 import edu.wpi.first.math.system.plant.DCMotor;
@@ -62,8 +63,8 @@ public class Kicker extends SubsystemBase {
         // TODO(hardware): current limits are placeholders.
         public static final double kStatorLimitAmps = 60.0;
         public static final double kSupplyLimitAmps = 40.0;
-        // TODO(hardware): verify positive output moves FUEL into the shooter; flip if not.
-        public static final InvertedValue kInverted = InvertedValue.CounterClockwise_Positive;
+        // Reversed on the real robot 2026-12-22: CCW spun away from the shooter and stalled against the indexer.
+        public static final InvertedValue kInverted = InvertedValue.Clockwise_Positive;
 
         // ---- Simulation ----
         // TODO(hardware): roller inertia (reflected to the roller) is a guess.
@@ -112,6 +113,7 @@ public class Kicker extends SubsystemBase {
         m_motor.optimizeBusUtilization();
 
         if (RobotBase.isSimulation()) {
+            m_motorSim.Orientation = ChassisReference.Clockwise_Positive; // match kInverted
             m_rollerSim = new DCMotorSim(
                 LinearSystemId.createDCMotorSystem(
                     DCMotor.getKrakenX60Foc(1), Constants.kSimInertiaKgM2, Constants.kGearRatio),

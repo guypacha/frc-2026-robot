@@ -125,6 +125,7 @@ Swerve values come from the team's Tuner X project (2026-12-20), then fixed on t
 
 - Motor: 1x Kraken X60 (TalonFX), CAN **35**. Gear ratio 2:1 (18t -> 36t). Sensor: built-in encoder only.
 - Wheels: 2 in diameter. Control: velocity closed loop (`VelocityVoltage` with FOC) in wheel surface speed (m/s). **Target = 80% of the shooter's current target surface speed**, only while the shooter is at its target speed; otherwise stopped.
+- Positive output = into the shooter. Motor direction is Clockwise_Positive (reversed after testing on the robot, 2026-12-22).
 - Hardware limit: at 2:1 the kicker tops out at about 8 m/s surface speed; 80% of the shooter is about 8 m/s already at 2500 rpm. **When the target is above ~90% of the max, the kicker just runs at full speed (12 V)** (user rule, 2026-12-18), with a one-time driver-station warning. A faster ratio (e.g. 1:1, about 16 m/s) is needed to keep up.
 - Runs together with the indexer's feed (both use the same "shooter ready" condition). The shooter doesn't exist yet, so the condition is a placeholder that is always false.
 - Positive output = FUEL goes into the shooter. TODO(hardware): verify direction.
