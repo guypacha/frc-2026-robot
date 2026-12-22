@@ -102,6 +102,10 @@ public class Shooter extends SubsystemBase {
         /** A target change bigger than this must reach the tight tolerance again before feeding. */
         public static final double kNewTargetRpm = 200.0;
 
+        /** Dashboard entry for distance-table tuning: 0 = use the table, above 0 = shoot at this speed. */
+        public static final String kTuningRpmKey = "Tuning/Shooter RPM";
+        public static final double kMaxTuningRpm = 6000.0;
+
         // ---- Simulation ----
         // TODO(hardware): inertia is a guess for a 3 in wheel stack.
         public static final double kSimInertiaKgM2 = 0.004;
@@ -179,7 +183,18 @@ public class Shooter extends SubsystemBase {
                 motors);
         }
 
+        SmartDashboard.putNumber(Constants.kTuningRpmKey, 0.0);
+
         setDefaultCommand(idleOrStop());
+    }
+
+    /** Table speed for the current distance, unless a tuning speed is typed on the dashboard (never on FMS). */
+    private double shotRpm() {
+        double tuning = SmartDashboard.getNumber(Constants.kTuningRpmKey, 0.0);
+        if (tuning > 0.0 && !DriverStation.isFMSAttached()) {
+            return Math.min(tuning, Constants.kMaxTuningRpm);
+        }
+        return Constants.kRpmTable.get(m_distanceToHubMeters.getAsDouble());
     }
 
     private static void applyWithRetries(TalonFX motor, TalonFXConfiguration config) {
@@ -201,7 +216,7 @@ public class Shooter extends SubsystemBase {
      * to idle/stop itself, because inside an auto the default command can't run.
      */
     public Command spinUpForDistance() {
-        return owned(runEnd(() -> setTargetRpm(Constants.kRpmTable.get(m_distanceToHubMeters.getAsDouble())),
+        return owned(runEnd(() -> setTargetRpm(shotRpm()),
                 this::setIdleOrStop))
             .withName("Shooter.spinUpForDistance");
     }
@@ -210,7 +225,7 @@ public class Shooter extends SubsystemBase {
     public Command spinUpForDistanceWhen(BooleanSupplier spinUp) {
         return owned(runEnd(() -> {
             if (spinUp.getAsBoolean()) {
-                setTargetRpm(Constants.kRpmTable.get(m_distanceToHubMeters.getAsDouble()));
+                setTargetRpm(shotRpm());
             } else {
                 setIdleOrStop();
             }

@@ -148,6 +148,7 @@ Swerve values come from the team's Tuner X project (2026-12-20), then fixed on t
 - Driver: **hold R2** to spin up to the distance-based speed.
 - **Idle (no R2):** while the robot is inside our ALLIANCE ZONE (within 158.6 in / 4.03 m of our alliance wall, per the game manual), the shooter pre-spins at **2000 rpm** (placeholder) so R2 doesn't start from 0 and cause a current spike. Outside the zone: stopped (coast). User request 2026-12-18.
 - "At speed": within 3% (min 50 rpm) for 0.1 s to start feeding; once feeding, stays ready within 15% (min 300 rpm) so FUEL and speed ripple don't make the kicker and indexer stutter.
+- Tuning: a number typed into `Tuning/Shooter RPM` (Elastic "Tuning" tab) replaces the table speed while above 0 (max 6000, ignored on FMS, resets to 0 when robot code restarts). Copy the good values into the table.
 - **Feeding is automatic:** while R2 is held and the shooter is at speed, the indexer feeds (40%) and the kicker runs at full speed (this is the "shooter ready" condition both of them were waiting for).
 - Telemetry: target rpm, measured rpm, distance to HUB, at-speed, leader stator current, state (IDLE / SPINNING_UP / READY); "At speed"/READY only matter while R2 is held, since feeding requires R2.
 - Simulation: `FlywheelSim` (4x Kraken X60, 0.85:1, inertia from a 3 in wheel stack, TODO guess).

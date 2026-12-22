@@ -831,6 +831,82 @@
           }
         ]
       }
+    },
+    {
+      "name": "Tuning",
+      "grid_layout": {
+        "layouts": [],
+        "containers": [
+          {
+            "title": "TYPE RPM HERE (0 = table)",
+            "x": 0.0,
+            "y": 0.0,
+            "width": 384,
+            "height": 128,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Tuning/Shooter RPM",
+              "period": 0.06,
+              "show_submit_button": true
+            }
+          },
+          {
+            "title": "Distance to HUB (m)",
+            "x": 384.0,
+            "y": 0.0,
+            "width": 384,
+            "height": 128,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Shooter/Distance To Hub (m)",
+              "period": 0.06,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "At Speed",
+            "x": 768.0,
+            "y": 0.0,
+            "width": 256.0,
+            "height": 128.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Shooter/At Speed",
+              "period": 0.06,
+              "true_color": 4283215696,
+              "false_color": 4294198070,
+              "true_icon": "None",
+              "false_icon": "None"
+            }
+          },
+          {
+            "title": "Target RPM",
+            "x": 0.0,
+            "y": 128.0,
+            "width": 384,
+            "height": 128,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Shooter/Target RPM",
+              "period": 0.06,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "Measured RPM",
+            "x": 384.0,
+            "y": 128.0,
+            "width": 384,
+            "height": 128,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Shooter/Measured RPM",
+              "period": 0.06,
+              "show_submit_button": false
+            }
+          }
+        ]
+      }
     }
   ]
 }
