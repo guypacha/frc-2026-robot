@@ -221,7 +221,7 @@ public class RobotContainer {
         new Trigger(() -> intake.isIntaking() && !shooterReady.getAsBoolean() && !DriverStation.isAutonomous())
             .whileTrue(indexer.intakeAssist());
         new Trigger(() -> intake.isDumping() && !shooterReady.getAsBoolean() && !DriverStation.isAutonomous())
-            .whileTrue(indexer.dump());
+            .whileTrue(Commands.parallel(indexer.dump(), kicker.dump()));
 
         drivetrain.registerTelemetry(logger::telemeterize);
     }

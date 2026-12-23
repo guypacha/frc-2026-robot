@@ -52,6 +52,8 @@ public class Kicker extends SubsystemBase {
             kMotorFreeSpeedRps * Math.PI * kWheelDiameterMeters / kGearRatio;
         /** Highest surface speed we will command, m/s. */
         public static final double kMaxCommandSurfaceSpeedMps = kUsableFraction * kMaxSurfaceSpeedMps;
+        /** Surface speed backwards while the intake dumps (L1), to help eject FUEL. TODO(tune) */
+        public static final double kDumpSurfaceSpeedMps = 2.0;
         /** When the requested speed is out of reach, run flat out (user's rule). */
         public static final double kFullSpeedVolts = 12.0;
 
@@ -76,7 +78,7 @@ public class Kicker extends SubsystemBase {
     }
 
     private enum State {
-        STOPPED, FEEDING
+        STOPPED, FEEDING, DUMPING
     }
 
     private final TalonFX m_motor = new TalonFX(Constants.kMotorId, CANBuses.kSystems);
@@ -178,6 +180,12 @@ public class Kicker extends SubsystemBase {
             return rpm / 60.0 * Math.PI * Constants.kWheelDiameterMeters;
         }
         return speedMps;
+    }
+
+    /** Runs backwards to push FUEL out of the kicker while the intake dumps. */
+    public Command dump() {
+        return runEnd(() -> drive(-Constants.kDumpSurfaceSpeedMps, State.DUMPING), () -> drive(0.0, State.STOPPED))
+            .withName("Kicker.dump");
     }
 
     /** Stop (coast). Default command. */

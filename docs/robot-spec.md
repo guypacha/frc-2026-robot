@@ -113,7 +113,7 @@ Swerve values come from the team's Tuner X project (2026-12-20), then fixed on t
 - Neutral mode: brake. Current limit: stator 40 A (placeholder).
 - Driver buttons: **none**. Behavior is automatic:
   - While the intake is **intaking** (R1 held, rollers running inward): indexer runs at low speed.
-  - While the intake is **dumping** (L1 held, rollers running outward): indexer runs backward at low speed.
+  - While the intake is **dumping** (L1 held, rollers running outward): indexer runs backward at low speed, and the kicker runs backward at 2 m/s (TODO tune) to help eject.
   - **Feed** only when the shooter reports it is at speed. The shooter does not exist yet, so the code exposes a `feed()` command and a "shooter ready" condition that the shooter will provide later; until then feeding never happens.
   - Otherwise: stopped.
 - Telemetry: applied voltage, belt velocity (motor rps / 6.67), current, state (STOPPED / INTAKE_ASSIST / DUMPING / FEEDING).
