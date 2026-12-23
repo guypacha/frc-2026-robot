@@ -139,6 +139,8 @@ public class Shooter extends SubsystemBase {
     private double m_measuredRpm = 0.0;
     private double m_distanceMeters = 0.0;
     private boolean m_atSpeed = false;
+    /** True while the setpoint is a shot speed (not idle or stop), so idling at speed never counts as ready. */
+    private boolean m_shotSpeed = false;
     private State m_state = State.IDLE;
 
     // ---- Simulation ----
@@ -216,7 +218,7 @@ public class Shooter extends SubsystemBase {
      * to idle/stop itself, because inside an auto the default command can't run.
      */
     public Command spinUpForDistance() {
-        return owned(runEnd(() -> setTargetRpm(shotRpm()),
+        return owned(runEnd(this::setShotRpm,
                 this::setIdleOrStop))
             .withName("Shooter.spinUpForDistance");
     }
@@ -225,7 +227,7 @@ public class Shooter extends SubsystemBase {
     public Command spinUpForDistanceWhen(BooleanSupplier spinUp) {
         return owned(runEnd(() -> {
             if (spinUp.getAsBoolean()) {
-                setTargetRpm(shotRpm());
+                setShotRpm();
             } else {
                 setIdleOrStop();
             }
@@ -234,7 +236,10 @@ public class Shooter extends SubsystemBase {
 
     /** Stop (coast down). Default command. */
     public Command stop() {
-        return owned(run(() -> setTargetRpm(0.0))).withName("Shooter.stop");
+        return owned(run(() -> {
+            m_shotSpeed = false;
+            setTargetRpm(0.0);
+        })).withName("Shooter.stop");
     }
 
     /** Marks the setpoint as owned by {@code command} while it runs (see m_commanded). */
@@ -247,7 +252,13 @@ public class Shooter extends SubsystemBase {
         return run(this::setIdleOrStop).withName("Shooter.idleOrStop");
     }
 
+    private void setShotRpm() {
+        setTargetRpm(shotRpm());
+        m_shotSpeed = true;
+    }
+
     private void setIdleOrStop() {
+        m_shotSpeed = false;
         setTargetRpm(m_inAllianceZone.getAsBoolean() ? Constants.kIdleRpm : 0.0);
     }
 
@@ -270,7 +281,7 @@ public class Shooter extends SubsystemBase {
 
     /** True when within tolerance of a non-zero target for the debounce time. */
     public boolean isAtSpeed() {
-        return m_atSpeed;
+        return m_atSpeed && m_shotSpeed;
     }
 
     // ------------------------------------------------------------------ periodic
