@@ -304,6 +304,19 @@
               "period": 0.06,
               "show_submit_button": false
             }
+          },
+          {
+            "title": "Auto Mode",
+            "x": 1536.0,
+            "y": 512.0,
+            "width": 384.0,
+            "height": 128.0,
+            "type": "ComboBox Chooser",
+            "properties": {
+              "topic": "/SmartDashboard/Auto Mode",
+              "period": 0.033,
+              "sort_options": false
+            }
           }
         ]
       }
@@ -814,6 +827,134 @@
               "time_displayed": 10.0,
               "color": 4283215696,
               "line_width": 2.0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Tuning",
+      "grid_layout": {
+        "layouts": [],
+        "containers": [
+          {
+            "title": "TYPE SHOOTER RPM (0 = table)",
+            "x": 0.0,
+            "y": 0.0,
+            "width": 384,
+            "height": 128,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Tuning/Shooter RPM",
+              "period": 0.06,
+              "show_submit_button": true
+            }
+          },
+          {
+            "title": "Distance to HUB (m)",
+            "x": 384.0,
+            "y": 0.0,
+            "width": 384,
+            "height": 128,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Shooter/Distance To Hub (m)",
+              "period": 0.06,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "At Speed",
+            "x": 768.0,
+            "y": 0.0,
+            "width": 256.0,
+            "height": 128.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Shooter/At Speed",
+              "period": 0.06,
+              "true_color": 4283215696,
+              "false_color": 4294198070,
+              "true_icon": "None",
+              "false_icon": "None"
+            }
+          },
+          {
+            "title": "Target RPM",
+            "x": 0.0,
+            "y": 128.0,
+            "width": 384,
+            "height": 128,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Shooter/Target RPM",
+              "period": 0.06,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "Measured RPM",
+            "x": 384.0,
+            "y": 128.0,
+            "width": 384,
+            "height": 128,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Shooter/Measured RPM",
+              "period": 0.06,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "TYPE KICKER RPM (0 = auto)",
+            "x": 0.0,
+            "y": 256.0,
+            "width": 384,
+            "height": 128,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Tuning/Kicker RPM",
+              "period": 0.06,
+              "show_submit_button": true
+            }
+          },
+          {
+            "title": "Kicker RPM",
+            "x": 384.0,
+            "y": 256.0,
+            "width": 384,
+            "height": 128,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Kicker/Roller RPM",
+              "period": 0.06,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "TYPE INDEXER % (0 = 40%)",
+            "x": 0.0,
+            "y": 384.0,
+            "width": 384,
+            "height": 128,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Tuning/Indexer Percent",
+              "period": 0.06,
+              "show_submit_button": true
+            }
+          },
+          {
+            "title": "Indexer Volts",
+            "x": 384.0,
+            "y": 384.0,
+            "width": 384,
+            "height": 128,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Indexer/Applied Volts",
+              "period": 0.06,
+              "show_submit_button": false
             }
           }
         ]

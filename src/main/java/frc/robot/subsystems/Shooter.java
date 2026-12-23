@@ -1,5 +1,6 @@
 package frc.robot.subsystems;
 
+import frc.robot.CANBuses;
 import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 
@@ -40,16 +41,19 @@ public class Shooter extends SubsystemBase {
         private Constants() {}
 
         // ---- CAN ----
-        public static final int kLeaderId = 31;
-        public static final int kGearboxAFollowerId = 32; // aligned with the leader
-        public static final int kGearboxBFollowerAId = 33; // opposed (gearbox mounted inverted)
-        public static final int kGearboxBFollowerBId = 34; // opposed
+        public static final int kLeaderId = 40;
+        public static final int kGearboxAFollowerId = 41; // aligned with the leader
+        public static final int kGearboxBFollowerAId = 42; // opposed (gearbox mounted inverted)
+        public static final int kGearboxBFollowerBId = 43; // opposed
 
         // TODO(hardware): verify the leader direction (positive = shoots out the back); flip if not.
         public static final InvertedValue kLeaderInverted = InvertedValue.CounterClockwise_Positive;
 
-        /** Motor : wheel. Spec: 1:1. */
-        public static final double kGearRatio = 1.0;
+        /**
+         * Motor : wheel. 40t on the motor driving 34t, then an 18:18 pulley, so the wheels turn 1.18x motor speed.
+         * The 1 in backspin sushi wheels are geared off the same gearbox (30 -> 20, 1.5x the shooter shaft).
+         */
+        public static final double kGearRatio = 34.0 / 40.0;
         public static final double kWheelDiameterMeters = 0.0762; // 3 in
 
         // ---- Current limits (spec: placeholders) ----
@@ -57,8 +61,8 @@ public class Shooter extends SubsystemBase {
         public static final double kSupplyLimitAmps = 50.0;
 
         // ---- Velocity gains (TODO(hardware): placeholders, tune on the robot; units are volts per rps) ----
-        public static final double kS = 0.1;
-        public static final double kVVoltsPerRps = 0.12; // ~12 V at 100 rps (Kraken free speed)
+        public static final double kS = 0.37; // measured on the robot: 0.25 ran 35-40 rpm under target
+        public static final double kVVoltsPerRps = 0.12 * kGearRatio; // per wheel rps: ~12 V at 100 motor rps
         public static final double kP = 0.1;
 
         // ---- Distance (m) -> flywheel rpm table (spec placeholders, tune on the robot) ----
@@ -89,6 +93,18 @@ public class Shooter extends SubsystemBase {
          */
         public static final double kIdleRpm = 2000.0;
         public static final double kAtSpeedDebounceSeconds = 0.1;
+        /**
+         * Once at speed, stay "at speed" until the error passes this wider band, so feeding doesn't stutter when
+         * FUEL loads the flywheel or the speed ripples. TODO(tune): tighten once the shooter gains are tuned.
+         */
+        public static final double kHoldToleranceFraction = 0.15;
+        public static final double kHoldMinToleranceRpm = 300.0;
+        /** A target change bigger than this must reach the tight tolerance again before feeding. */
+        public static final double kNewTargetRpm = 200.0;
+
+        /** Dashboard entry for distance-table tuning: 0 = use the table, above 0 = shoot at this speed. */
+        public static final String kTuningRpmKey = "Tuning/Shooter RPM";
+        public static final double kMaxTuningRpm = 6000.0;
 
         // ---- Simulation ----
         // TODO(hardware): inertia is a guess for a 3 in wheel stack.
@@ -100,10 +116,10 @@ public class Shooter extends SubsystemBase {
         IDLE, SPINNING_UP, READY
     }
 
-    private final TalonFX m_leader = new TalonFX(Constants.kLeaderId);
-    private final TalonFX m_followerA = new TalonFX(Constants.kGearboxAFollowerId);
-    private final TalonFX m_followerB1 = new TalonFX(Constants.kGearboxBFollowerAId);
-    private final TalonFX m_followerB2 = new TalonFX(Constants.kGearboxBFollowerBId);
+    private final TalonFX m_leader = new TalonFX(Constants.kLeaderId, CANBuses.kSystems);
+    private final TalonFX m_followerA = new TalonFX(Constants.kGearboxAFollowerId, CANBuses.kSystems);
+    private final TalonFX m_followerB1 = new TalonFX(Constants.kGearboxBFollowerAId, CANBuses.kSystems);
+    private final TalonFX m_followerB2 = new TalonFX(Constants.kGearboxBFollowerBId, CANBuses.kSystems);
 
     private final VelocityVoltage m_velocityRequest = new VelocityVoltage(0).withEnableFOC(true);
     private final NeutralOut m_neutralRequest = new NeutralOut();
@@ -117,9 +133,14 @@ public class Shooter extends SubsystemBase {
         new Debouncer(Constants.kAtSpeedDebounceSeconds, Debouncer.DebounceType.kRising);
 
     private double m_targetRpm = 0.0;
+    // True while a spin/stop command owns the setpoint. When false, periodic() applies idle/stop itself, so the
+    // shooter follows the ALLIANCE ZONE rule even inside an auto (where the default command never runs).
+    private boolean m_commanded = false;
     private double m_measuredRpm = 0.0;
     private double m_distanceMeters = 0.0;
     private boolean m_atSpeed = false;
+    /** True while the setpoint is a shot speed (not idle or stop), so idling at speed never counts as ready. */
+    private boolean m_shotSpeed = false;
     private State m_state = State.IDLE;
 
     // ---- Simulation ----
@@ -164,7 +185,18 @@ public class Shooter extends SubsystemBase {
                 motors);
         }
 
+        SmartDashboard.putNumber(Constants.kTuningRpmKey, 0.0);
+
         setDefaultCommand(idleOrStop());
+    }
+
+    /** Table speed for the current distance, unless a tuning speed is typed on the dashboard (never on FMS). */
+    private double shotRpm() {
+        double tuning = SmartDashboard.getNumber(Constants.kTuningRpmKey, 0.0);
+        if (tuning > 0.0 && !DriverStation.isFMSAttached()) {
+            return Math.min(tuning, Constants.kMaxTuningRpm);
+        }
+        return Constants.kRpmTable.get(m_distanceToHubMeters.getAsDouble());
     }
 
     private static void applyWithRetries(TalonFX motor, TalonFXConfiguration config) {
@@ -181,24 +213,59 @@ public class Shooter extends SubsystemBase {
 
     // ------------------------------------------------------------------ commands
 
-    /** Spin to the table speed for the current distance to the HUB, re-evaluated every loop. */
+    /**
+     * Spin to the table speed for the current distance to the HUB, re-evaluated every loop. When it ends it drops
+     * to idle/stop itself, because inside an auto the default command can't run.
+     */
     public Command spinUpForDistance() {
-        return run(() -> setTargetRpm(Constants.kRpmTable.get(m_distanceToHubMeters.getAsDouble())))
+        return owned(runEnd(this::setShotRpm,
+                this::setIdleOrStop))
             .withName("Shooter.spinUpForDistance");
+    }
+
+    /** Table speed while {@code spinUp} is true, idle/stop otherwise (saves battery on the long drive back). */
+    public Command spinUpForDistanceWhen(BooleanSupplier spinUp) {
+        return owned(runEnd(() -> {
+            if (spinUp.getAsBoolean()) {
+                setShotRpm();
+            } else {
+                setIdleOrStop();
+            }
+        }, this::setIdleOrStop)).withName("Shooter.spinUpForDistanceWhen");
     }
 
     /** Stop (coast down). Default command. */
     public Command stop() {
-        return run(() -> setTargetRpm(0.0)).withName("Shooter.stop");
+        return owned(run(() -> {
+            m_shotSpeed = false;
+            setTargetRpm(0.0);
+        })).withName("Shooter.stop");
+    }
+
+    /** Marks the setpoint as owned by {@code command} while it runs (see m_commanded). */
+    private Command owned(Command command) {
+        return command.beforeStarting(() -> m_commanded = true).finallyDo(() -> m_commanded = false);
     }
 
     /** Default: pre-spin at idle speed inside our ALLIANCE ZONE, otherwise stop. */
     public Command idleOrStop() {
-        return run(() -> setTargetRpm(m_inAllianceZone.getAsBoolean() ? Constants.kIdleRpm : 0.0))
-            .withName("Shooter.idleOrStop");
+        return run(this::setIdleOrStop).withName("Shooter.idleOrStop");
+    }
+
+    private void setShotRpm() {
+        setTargetRpm(shotRpm());
+        m_shotSpeed = true;
+    }
+
+    private void setIdleOrStop() {
+        m_shotSpeed = false;
+        setTargetRpm(m_inAllianceZone.getAsBoolean() ? Constants.kIdleRpm : 0.0);
     }
 
     private void setTargetRpm(double rpm) {
+        if (Math.abs(rpm - m_targetRpm) > Constants.kNewTargetRpm) {
+            m_atSpeed = m_atSpeedDebouncer.calculate(false);
+        }
         m_targetRpm = rpm;
         if (rpm <= 0.0) {
             m_leader.setControl(m_neutralRequest);
@@ -214,20 +281,32 @@ public class Shooter extends SubsystemBase {
 
     /** True when within tolerance of a non-zero target for the debounce time. */
     public boolean isAtSpeed() {
-        return m_atSpeed;
+        return m_atSpeed && m_shotSpeed;
     }
 
     // ------------------------------------------------------------------ periodic
 
     @Override
     public void periodic() {
+        if (!m_commanded) {
+            // No spin command: idle in our ALLIANCE ZONE, stop elsewhere. Runs before commands each loop, so a
+            // spin command starting this loop still wins.
+            setIdleOrStop();
+        }
         BaseStatusSignal.refreshAll(m_velocity, m_statorCurrent);
         m_measuredRpm = m_velocity.getValueAsDouble() * 60.0;
         m_distanceMeters = m_distanceToHubMeters.getAsDouble();
 
-        double toleranceRpm = Math.max(Constants.kToleranceFraction * m_targetRpm, Constants.kMinToleranceRpm);
-        boolean within = Math.abs(m_measuredRpm - m_targetRpm) <= toleranceRpm;
-        m_atSpeed = m_atSpeedDebouncer.calculate(within && m_targetRpm > 0.0) && m_targetRpm > 0.0;
+        // Hysteresis: tight band (debounced) to become ready, wider band to stay ready.
+        double toleranceRpm = m_atSpeed
+            ? Math.max(Constants.kHoldToleranceFraction * m_targetRpm, Constants.kHoldMinToleranceRpm)
+            : Math.max(Constants.kToleranceFraction * m_targetRpm, Constants.kMinToleranceRpm);
+        boolean within = m_targetRpm > 0.0 && Math.abs(m_measuredRpm - m_targetRpm) <= toleranceRpm;
+        if (!m_atSpeed) {
+            m_atSpeed = m_atSpeedDebouncer.calculate(within);
+        } else if (!within) {
+            m_atSpeed = m_atSpeedDebouncer.calculate(false);
+        }
 
         m_state = m_targetRpm <= 0.0 ? State.IDLE : (m_atSpeed ? State.READY : State.SPINNING_UP);
 

@@ -1,5 +1,6 @@
 package frc.robot.subsystems;
 
+import frc.robot.CANBuses;
 import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.StatusCode;
 import com.ctre.phoenix6.StatusSignal;
@@ -8,6 +9,7 @@ import com.ctre.phoenix6.controls.VoltageOut;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
+import com.ctre.phoenix6.sim.ChassisReference;
 import com.ctre.phoenix6.sim.TalonFXSimState;
 
 import edu.wpi.first.math.system.plant.DCMotor;
@@ -32,19 +34,22 @@ public class Indexer extends SubsystemBase {
     public static final class Constants {
         private Constants() {}
 
-        public static final int kMotorId = 20;
-        public static final double kGearRatio = 45.0; // motor : belt roller
+        public static final int kMotorId = 25;
+        public static final double kGearRatio = 5.0 * 24.0 / 18.0; // motor : belt roller (5:1, then 18t -> 24t pulley)
 
         public static final double kNominalVolts = 12.0;
-        public static final double kFeedVolts = 0.80 * kNominalVolts;
-        // TODO(hardware): 30% is a placeholder for "low speed"; tune on the robot.
-        public static final double kIntakeAssistVolts = 0.30 * kNominalVolts;
-        /** Reverse while the intake dumps (L1), same 30% as intake-assist (user confirmed 30%). */
-        public static final double kDumpVolts = -0.30 * kNominalVolts;
+        public static final double kFeedVolts = 0.40 * kNominalVolts; // TODO(tune): lowered for the 6.67:1 ratio
+        // TODO(hardware): 15% is a placeholder for "low speed"; tune on the robot.
+        public static final double kIntakeAssistVolts = 0.15 * kNominalVolts;
+        /** Reverse while the intake dumps (L1), same 15% as intake-assist. */
+        public static final double kDumpVolts = -0.15 * kNominalVolts;
 
         public static final double kStatorLimitAmps = 40.0; // TODO(hardware): placeholder
-        // TODO(hardware): verify positive output moves FUEL toward the kicker; flip if not.
-        public static final InvertedValue kInverted = InvertedValue.CounterClockwise_Positive;
+        // Set on the robot (2026-12-22): positive = FUEL toward the kicker (intake and feed). Verify when feeding the shooter.
+        public static final InvertedValue kInverted = InvertedValue.Clockwise_Positive;
+
+        /** Dashboard entry: feed power while shooting, in percent. 0 = kFeedVolts. */
+        public static final String kTuningPercentKey = "Tuning/Indexer Percent";
 
         // ---- Simulation ----
         // TODO(hardware): belt inertia (reflected to the belt roller) is a guess.
@@ -56,7 +61,7 @@ public class Indexer extends SubsystemBase {
         STOPPED, INTAKE_ASSIST, DUMPING, FEEDING
     }
 
-    private final TalonFX m_motor = new TalonFX(Constants.kMotorId);
+    private final TalonFX m_motor = new TalonFX(Constants.kMotorId, CANBuses.kSystems);
     private final VoltageOut m_voltageRequest = new VoltageOut(0).withEnableFOC(true);
 
     private final StatusSignal<AngularVelocity> m_velocity = m_motor.getVelocity();
@@ -70,6 +75,7 @@ public class Indexer extends SubsystemBase {
     private DCMotorSim m_beltSim;
 
     public Indexer() {
+        m_motorSim.Orientation = ChassisReference.Clockwise_Positive; // match kInverted
         TalonFXConfiguration cfg = new TalonFXConfiguration();
         // Brake: hold balls in place on the belt when stopped.
         cfg.MotorOutput.NeutralMode = NeutralModeValue.Brake;
@@ -90,6 +96,7 @@ public class Indexer extends SubsystemBase {
                 DCMotor.getKrakenX60Foc(1));
         }
 
+        SmartDashboard.putNumber(Constants.kTuningPercentKey, 0.0);
         setDefaultCommand(stop());
     }
 
@@ -109,19 +116,33 @@ public class Indexer extends SubsystemBase {
 
     /** Low-speed belt while the intake is collecting FUEL. */
     public Command intakeAssist() {
-        return run(() -> drive(Constants.kIntakeAssistVolts, State.INTAKE_ASSIST))
+        return runEnd(() -> drive(Constants.kIntakeAssistVolts, State.INTAKE_ASSIST), this::stopMotor)
             .withName("Indexer.intakeAssist");
     }
 
     /** Run the belt backward at low speed to help push FUEL out while the intake dumps. */
     public Command dump() {
-        return run(() -> drive(Constants.kDumpVolts, State.DUMPING))
+        return runEnd(() -> drive(Constants.kDumpVolts, State.DUMPING), this::stopMotor)
             .withName("Indexer.dump");
     }
 
     /** Full-speed belt toward the kicker. */
     public Command feed() {
-        return run(() -> drive(Constants.kFeedVolts, State.FEEDING)).withName("Indexer.feed");
+        return runEnd(() -> drive(feedVolts(), State.FEEDING), this::stopMotor).withName("Indexer.feed");
+    }
+
+    /** Feed voltage, unless a tuning percent is typed on the dashboard (never on FMS). */
+    private double feedVolts() {
+        double percent = SmartDashboard.getNumber(Constants.kTuningPercentKey, 0.0);
+        if (percent > 0.0 && !DriverStation.isFMSAttached()) {
+            return Math.min(percent, 100.0) / 100.0 * Constants.kNominalVolts;
+        }
+        return Constants.kFeedVolts;
+    }
+
+    /** Stops the belt when a run command ends. Default commands can't do it inside an auto, which holds the indexer. */
+    private void stopMotor() {
+        drive(0.0, State.STOPPED);
     }
 
     /** Stop (brake). Default command. */
