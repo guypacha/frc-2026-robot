@@ -68,7 +68,7 @@ public class Shooter extends SubsystemBase {
         // ---- Distance (m) -> flywheel rpm table (spec placeholders, tune on the robot) ----
         public static final double[][] kDistanceToRpm = {
             {1.5, 2500.0},
-            {2.5, 2900.0},
+            {2.5, 2650.0}, // measured on the robot 2026-12-27
             {3.5, 3300.0},
             {4.5, 3700.0},
             {5.5, 4100.0},

@@ -106,7 +106,7 @@ Swerve values come from the team's Tuner X project (2026-12-20), then fixed on t
 - Motor: 1x Kraken X60 (TalonFX), CAN 25. Gear ratio 6.67:1 (5:1, then 18t -> 24t pulley). Sensor: built-in encoder only.
 - Gravity: none (only the weight of the balls on the belt).
 - Control: open-loop voltage (`VoltageOut`), speeds as a fraction of 12 V:
-  - **Feed:** 40% (4.8 V), lowered from 80% for the 6.67:1 ratio.
+  - **Feed:** 25% (3 V), tuned on the robot so the shooter recovers between FUEL.
   - **Intake-assist (low):** 15% (1.8 V), lowered from 30%.
   - **Dump (reverse):** -15% (-1.8 V) while the intake is dumping (L1).
 - Positive output = belt moves FUEL toward the kicker. TODO(hardware): verify direction.
@@ -143,14 +143,14 @@ Swerve values come from the team's Tuner X project (2026-12-20), then fixed on t
 - Sensor: built-in encoders (leader velocity).
 - Control: velocity closed loop on the leader (`VelocityVoltage` with FOC), in flywheel RPM/RPS. Coast mode. Current limits: stator 80 A, supply 50 A (placeholders).
 - **Target speed from distance to the HUB:** distance = robot pose (odometry + vision) to the alliance HUB center. Lookup table (interpolated), placeholder values to tune on the real robot:
-  - 1.5 m -> 2500 rpm, 2.5 m -> 2900 rpm, 3.5 m -> 3300 rpm, 4.5 m -> 3700 rpm, 5.5 m -> 4100 rpm (clamped outside the table).
+  - 1.5 m -> 2500 rpm, 2.5 m -> 2650 rpm (measured), 3.5 m -> 3300 rpm, 4.5 m -> 3700 rpm, 5.5 m -> 4100 rpm (clamped outside the table).
 - **At speed** = within 3% of the target (minimum 50 rpm) for 0.1 s (debounced).
 - Driver: **hold R2** to spin up to the distance-based speed.
 - **Idle (no R2):** while the robot is inside our ALLIANCE ZONE (within 158.6 in / 4.03 m of our alliance wall, per the game manual), the shooter pre-spins at **2000 rpm** (placeholder) so R2 doesn't start from 0 and cause a current spike. Outside the zone: stopped (coast). User request 2026-12-18.
 - "At speed": within 3% (min 50 rpm) for 0.1 s to start feeding; once feeding, stays ready within 15% (min 300 rpm) so FUEL and speed ripple don't make the kicker and indexer stutter.
 - Tuning: a number typed into `Tuning/Shooter RPM` (Elastic "Tuning" tab) replaces the table speed while above 0 (max 6000, ignored on FMS, resets to 0 when robot code restarts). Copy the good values into the table.
 - The same tab has `Tuning/Kicker RPM` (roller rpm, above ~2700 runs full speed) and `Tuning/Indexer Percent` (feed power), with the same rules: 0 = normal, ignored on FMS.
-- **Feeding is automatic:** while R2 is held and the shooter is at speed, the indexer feeds (40%) and the kicker runs at full speed (this is the "shooter ready" condition both of them were waiting for).
+- **Feeding is automatic:** while R2 is held and the shooter is at speed, the indexer feeds (25%) and the kicker runs at full speed (this is the "shooter ready" condition both of them were waiting for).
 - Telemetry: target rpm, measured rpm, distance to HUB, at-speed, leader stator current, state (IDLE / SPINNING_UP / READY); "At speed"/READY only matter while R2 is held, since feeding requires R2.
 - Simulation: `FlywheelSim` (4x Kraken X60, 0.85:1, inertia from a 3 in wheel stack, TODO guess).
 
