@@ -18,10 +18,10 @@ import edu.wpi.first.math.system.plant.LinearSystemId;
 import edu.wpi.first.units.measure.AngularVelocity;
 import edu.wpi.first.units.measure.Current;
 import edu.wpi.first.units.measure.Voltage;
-import java.util.function.DoubleSupplier;
 
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.RobotBase;
+import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.simulation.DCMotorSim;
 import edu.wpi.first.wpilibj.simulation.RoboRioSim;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
@@ -30,7 +30,7 @@ import edu.wpi.first.wpilibj2.command.SubsystemBase;
 
 /**
  * Kicker: a roller that feeds FUEL from the indexer into the shooter, velocity controlled
- * at a fraction of the shooter's surface speed.
+ * at a fixed speed.
  * See docs/robot-spec.md, "Mechanism: Kicker".
  */
 public class Kicker extends SubsystemBase {
@@ -42,8 +42,15 @@ public class Kicker extends SubsystemBase {
         public static final double kGearRatio = 36.0 / 18.0; // motor : kicker roller (18t -> 36t)
 
         public static final double kWheelDiameterMeters = 0.0508; // 2 in
-        /** Kicker surface speed as a fraction of the shooter's surface speed. */
-        public static final double kSpeedFractionOfShooter = 0.80;
+        /**
+         * Roller speed while shooting, the same for every shot. Measured 2026-12-27: at full power the roller was still
+         * speeding up during a volley (1500 -> 2300 rpm) and followed the battery, and faster rollers threw FUEL farther.
+         */
+        public static final double kFeedRpm = 1800.0;
+        /** Ready to feed at this fraction of the target speed. */
+        public static final double kReadyFraction = 0.92;
+        /** Feed anyway after this long, so a loaded or worn roller can't block shooting. */
+        public static final double kReadyTimeoutSeconds = 0.75;
 
         public static final double kMotorFreeSpeedRps = 100.0; // Kraken X60 FOC free speed (approx.)
         public static final double kUsableFraction = 0.9;
@@ -58,7 +65,7 @@ public class Kicker extends SubsystemBase {
         public static final double kFullSpeedVolts = 12.0;
 
         // TODO(hardware): placeholder Slot0 gains, tune on the robot. Units: volts per (m/s).
-        public static final double kS = 0.1;
+        public static final double kS = 0.8; // 0.1 ran about 1640 rpm at a 1800 rpm target (2026-12-27)
         public static final double kV = 12.0 / kMaxSurfaceSpeedMps;
         public static final double kP = 0.2;
 
@@ -68,7 +75,7 @@ public class Kicker extends SubsystemBase {
         // Reversed on the real robot 2026-12-22: CCW spun away from the shooter and stalled against the indexer.
         public static final InvertedValue kInverted = InvertedValue.Clockwise_Positive;
 
-        /** Dashboard entry: kicker roller rpm while shooting. 0 = follow the shooter. Max about 3000. */
+        /** Dashboard entry: kicker roller rpm while shooting. 0 = kFeedRpm. Above about 2700 runs full speed. */
         public static final String kTuningRpmKey = "Tuning/Kicker RPM";
 
         // ---- Simulation ----
@@ -92,6 +99,8 @@ public class Kicker extends SubsystemBase {
     private State m_state = State.STOPPED;
     private double m_targetSurfaceSpeedMps = 0.0;
     private boolean m_clamping = false;
+    private boolean m_readyToFeed = false;
+    private final Timer m_feedTimer = new Timer();
 
     // ---- Simulation ----
     private final TalonFXSimState m_motorSim = m_motor.getSimState();
@@ -143,13 +152,10 @@ public class Kicker extends SubsystemBase {
 
     // ------------------------------------------------------------------ commands
 
-    /**
-     * Runs the kicker at the supplied wheel surface speed (m/s), re-read every loop and clamped to
-     * what the motor can achieve.
-     */
-    public Command feed(DoubleSupplier targetSurfaceSpeedMps) {
+    /** Runs the kicker at the fixed feed speed (or the dashboard tuning speed), clamped to what the motor can achieve. */
+    public Command feed() {
         return runEnd(() -> {
-            double requested = Math.max(0.0, tunedSpeedMps(targetSurfaceSpeedMps.getAsDouble()));
+            double requested = tunedSpeedMps(Constants.kFeedRpm / 60.0 * Math.PI * Constants.kWheelDiameterMeters);
             boolean outOfReach = requested > Constants.kMaxCommandSurfaceSpeedMps;
             if (outOfReach && !m_clamping) {
                 DriverStation.reportWarning(
@@ -169,8 +175,17 @@ public class Kicker extends SubsystemBase {
             // Stop when feeding ends. Inside an auto the stop default command can't run (the auto holds this
             // subsystem), so without this the kicker would keep spinning while the robot collects FUEL.
             m_clamping = false;
+            m_readyToFeed = false;
             drive(0.0, State.STOPPED);
+        }).beforeStarting(() -> {
+            m_readyToFeed = false;
+            m_feedTimer.restart();
         }).withName("Kicker.feed");
+    }
+
+    /** True once the running feed() has reached its speed (or timed out); stays true until it ends. */
+    public boolean isReadyToFeed() {
+        return m_readyToFeed;
     }
 
     /** The given speed, unless a tuning roller rpm is typed on the dashboard (never on FMS). */
@@ -204,6 +219,10 @@ public class Kicker extends SubsystemBase {
     @Override
     public void periodic() {
         BaseStatusSignal.refreshAll(m_velocity, m_statorCurrent, m_motorVoltage);
+        if (m_state == State.FEEDING && !m_readyToFeed) {
+            m_readyToFeed = m_velocity.getValueAsDouble() >= Constants.kReadyFraction * m_targetSurfaceSpeedMps
+                || m_feedTimer.hasElapsed(Constants.kReadyTimeoutSeconds);
+        }
         SmartDashboard.putNumber("Kicker/Applied Volts", m_motorVoltage.getValueAsDouble());
         SmartDashboard.putNumber("Kicker/Roller RPM",
             m_velocity.getValueAsDouble() / (Math.PI * Constants.kWheelDiameterMeters) * 60.0);

@@ -61,17 +61,17 @@ public class Shooter extends SubsystemBase {
         public static final double kSupplyLimitAmps = 50.0;
 
         // ---- Velocity gains (TODO(hardware): placeholders, tune on the robot; units are volts per rps) ----
-        public static final double kS = 0.37; // measured on the robot: 0.25 ran 35-40 rpm under target
+        public static final double kS = 0.37; // measured: 0.25 ran ~40 rpm under target at 2000 and ~35 at 2500 rpm
         public static final double kVVoltsPerRps = 0.12 * kGearRatio; // per wheel rps: ~12 V at 100 motor rps
         public static final double kP = 0.1;
 
         // ---- Distance (m) -> flywheel rpm table (spec placeholders, tune on the robot) ----
         public static final double[][] kDistanceToRpm = {
             {1.5, 2500.0},
-            {2.5, 2650.0}, // measured on the robot 2026-12-27
-            {3.5, 2950.0}, // measured on the robot 2026-12-27
-            {4.5, 3700.0},
-            {5.5, 4100.0},
+            {2.5, 2650.0}, // measured 2026-12-27 with the indexer at 25%
+            {3.5, 2950.0}, // measured 2026-12-27
+            {4.5, 3300.0}, // ESTIMATE from the 2.5 and 3.5 m results, not tested (workshop roof too low)
+            {5.5, 3600.0}, // ESTIMATE, not tested
         };
         /** Clamped (not extrapolated) outside the table. */
         public static final InterpolatingDoubleTreeMap kRpmTable = buildTable();
@@ -129,6 +129,8 @@ public class Shooter extends SubsystemBase {
 
     private final DoubleSupplier m_distanceToHubMeters;
     private final BooleanSupplier m_inAllianceZone;
+    /** The current target is a shot speed, not idle or stop. */
+    private boolean m_atShotSpeedTarget = false;
     private final Debouncer m_atSpeedDebouncer =
         new Debouncer(Constants.kAtSpeedDebounceSeconds, Debouncer.DebounceType.kRising);
 
@@ -139,8 +141,6 @@ public class Shooter extends SubsystemBase {
     private double m_measuredRpm = 0.0;
     private double m_distanceMeters = 0.0;
     private boolean m_atSpeed = false;
-    /** True while the setpoint is a shot speed (not idle or stop), so idling at speed never counts as ready. */
-    private boolean m_shotSpeed = false;
     private State m_state = State.IDLE;
 
     // ---- Simulation ----
@@ -218,7 +218,7 @@ public class Shooter extends SubsystemBase {
      * to idle/stop itself, because inside an auto the default command can't run.
      */
     public Command spinUpForDistance() {
-        return owned(runEnd(this::setShotRpm,
+        return owned(runEnd(() -> setShotRpm(),
                 this::setIdleOrStop))
             .withName("Shooter.spinUpForDistance");
     }
@@ -237,7 +237,7 @@ public class Shooter extends SubsystemBase {
     /** Stop (coast down). Default command. */
     public Command stop() {
         return owned(run(() -> {
-            m_shotSpeed = false;
+            m_atShotSpeedTarget = false;
             setTargetRpm(0.0);
         })).withName("Shooter.stop");
     }
@@ -252,14 +252,14 @@ public class Shooter extends SubsystemBase {
         return run(this::setIdleOrStop).withName("Shooter.idleOrStop");
     }
 
-    private void setShotRpm() {
-        setTargetRpm(shotRpm());
-        m_shotSpeed = true;
+    private void setIdleOrStop() {
+        m_atShotSpeedTarget = false;
+        setTargetRpm(m_inAllianceZone.getAsBoolean() ? Constants.kIdleRpm : 0.0);
     }
 
-    private void setIdleOrStop() {
-        m_shotSpeed = false;
-        setTargetRpm(m_inAllianceZone.getAsBoolean() ? Constants.kIdleRpm : 0.0);
+    private void setShotRpm() {
+        setTargetRpm(shotRpm()); // clears m_atSpeed first when coming from idle
+        m_atShotSpeedTarget = true;
     }
 
     private void setTargetRpm(double rpm) {
@@ -279,9 +279,12 @@ public class Shooter extends SubsystemBase {
         return m_targetRpm / 60.0 * Math.PI * Constants.kWheelDiameterMeters;
     }
 
-    /** True when within tolerance of a non-zero target for the debounce time. */
+    /**
+     * True when within tolerance of the shot speed for the debounce time. Never true at idle speed: otherwise the
+     * indexer and kicker start for a moment when R2 is pressed, before the target changes (seen on the robot).
+     */
     public boolean isAtSpeed() {
-        return m_atSpeed && m_shotSpeed;
+        return m_atSpeed && m_atShotSpeedTarget;
     }
 
     // ------------------------------------------------------------------ periodic

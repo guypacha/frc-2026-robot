@@ -104,6 +104,8 @@ public class RobotContainer {
     private final Debouncer teleopAimDebouncer = new Debouncer(kAimHoldSeconds, DebounceType.kFalling);
     private static final double kShootOnMoveTimeoutSeconds = 8.0;
     private boolean shootOnMoveActive = false;
+    /** Teleop: feeding has started during this R2 press. */
+    private boolean feedStarted = false;
 
     private final StructPublisher<Pose2d> hubPosePublisher = NetworkTableInstance.getDefault()
             .getStructTopic("AutoAim/HubPose", Pose2d.struct).publish();
@@ -213,14 +215,19 @@ public class RobotContainer {
             && (!joystick.L2().getAsBoolean()
                 || teleopAimDebouncer.calculate(isAimedAtTarget())));
         // Feed wins over intake-assist (both require the indexer, so intake-assist is gated off while feeding).
-        // Kicker runs at 80% of the shooter's surface speed, only together with the indexer feed.
-        shooterReady.whileTrue(Commands.parallel(
-            indexer.feed(),
-            kicker.feed(() -> Kicker.Constants.kSpeedFractionOfShooter * shooter.getTargetSurfaceSpeedMps())));
+        // The kicker starts the first time the shooter is ready and keeps running until R2 is released: stopping it on
+        // every shooter dip braked FUEL that was already in it, and those shots fell short (seen on the robot 2026-12-27).
+        Trigger shooting = new Trigger(() -> {
+            feedStarted = joystick.R2().getAsBoolean() && (feedStarted || shooterReady.getAsBoolean());
+            return feedStarted;
+        });
+        shooting.whileTrue(kicker.feed());
+        // The indexer waits for the kicker's speed, and pauses while the shooter recovers.
+        new Trigger(() -> shooterReady.getAsBoolean() && kicker.isReadyToFeed()).whileTrue(indexer.feed());
         // Teleop only: the running auto requires the indexer (AimAndShoot), so these triggers would cancel it.
-        new Trigger(() -> intake.isIntaking() && !shooterReady.getAsBoolean() && !DriverStation.isAutonomous())
+        new Trigger(() -> intake.isIntaking() && !feedStarted && !DriverStation.isAutonomous())
             .whileTrue(indexer.intakeAssist());
-        new Trigger(() -> intake.isDumping() && !shooterReady.getAsBoolean() && !DriverStation.isAutonomous())
+        new Trigger(() -> intake.isDumping() && !feedStarted && !DriverStation.isAutonomous())
             .whileTrue(Commands.parallel(indexer.dump(), kicker.dump()));
 
         drivetrain.registerTelemetry(logger::telemeterize);
@@ -312,15 +319,17 @@ public class RobotContainer {
     private Command shootOnMoveCommand() {
         final double[] fedSeconds = {0.0};
         final double[] lastTime = {0.0};
-        Command feedWhileReady = Commands.repeatingSequence(
+        Command feedWhileReady = Commands.sequence(
             Commands.waitUntil(this::readyToFeed),
+            // Like teleop: the kicker keeps running, only the indexer pauses.
             Commands.parallel(
-                indexer.feed(),
-                kicker.feed(() -> Kicker.Constants.kSpeedFractionOfShooter * shooter.getTargetSurfaceSpeedMps()))
-                .onlyWhile(this::readyToFeed));
+                kicker.feed(),
+                Commands.repeatingSequence(
+                    Commands.waitUntil(() -> readyToFeed() && kicker.isReadyToFeed()),
+                    indexer.feed().onlyWhile(this::readyToFeed))));
         Command countFeedTime = Commands.run(() -> {
             double now = Timer.getFPGATimestamp();
-            if (readyToFeed()) {
+            if (readyToFeed() && kicker.isReadyToFeed()) {
                 fedSeconds[0] += now - lastTime[0];
             }
             lastTime[0] = now;
@@ -359,8 +368,8 @@ public class RobotContainer {
         Command feedWhenReady = Commands.sequence(
             Commands.waitUntil(() -> shooter.isAtSpeed() && isAimedAtTarget()),
             Commands.parallel(
-                indexer.feed(),
-                kicker.feed(() -> Kicker.Constants.kSpeedFractionOfShooter * shooter.getTargetSurfaceSpeedMps()))
+                kicker.feed(),
+                Commands.waitUntil(kicker::isReadyToFeed).andThen(indexer.feed()))
                 .withTimeout(kAutoFeedSeconds));
         return Commands.deadline(
             feedWhenReady,

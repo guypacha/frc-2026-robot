@@ -38,7 +38,7 @@ public class Indexer extends SubsystemBase {
         public static final double kGearRatio = 5.0 * 24.0 / 18.0; // motor : belt roller (5:1, then 18t -> 24t pulley)
 
         public static final double kNominalVolts = 12.0;
-        public static final double kFeedVolts = 0.25 * kNominalVolts; // tuned on the robot: spaces FUEL so the shooter recovers
+        public static final double kFeedVolts = 0.25 * kNominalVolts; // tuned 2026-12-27: spaces FUEL so the shooter recovers (was 0.40)
         // TODO(hardware): 15% is a placeholder for "low speed"; tune on the robot.
         public static final double kIntakeAssistVolts = 0.15 * kNominalVolts;
         /** Reverse while the intake dumps (L1), same 15% as intake-assist. */
