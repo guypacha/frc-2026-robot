@@ -69,7 +69,7 @@ public class Shooter extends SubsystemBase {
         public static final double[][] kDistanceToRpm = {
             {1.5, 2500.0},
             {2.5, 2650.0}, // measured on the robot 2026-12-27
-            {3.5, 3300.0},
+            {3.5, 2950.0}, // measured on the robot 2026-12-27
             {4.5, 3700.0},
             {5.5, 4100.0},
         };

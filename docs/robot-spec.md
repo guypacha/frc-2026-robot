@@ -143,7 +143,7 @@ Swerve values come from the team's Tuner X project (2026-12-20), then fixed on t
 - Sensor: built-in encoders (leader velocity).
 - Control: velocity closed loop on the leader (`VelocityVoltage` with FOC), in flywheel RPM/RPS. Coast mode. Current limits: stator 80 A, supply 50 A (placeholders).
 - **Target speed from distance to the HUB:** distance = robot pose (odometry + vision) to the alliance HUB center. Lookup table (interpolated), placeholder values to tune on the real robot:
-  - 1.5 m -> 2500 rpm, 2.5 m -> 2650 rpm (measured), 3.5 m -> 3300 rpm, 4.5 m -> 3700 rpm, 5.5 m -> 4100 rpm (clamped outside the table).
+  - 1.5 m -> 2500 rpm, 2.5 m -> 2650 rpm (measured), 3.5 m -> 2950 rpm (measured), 4.5 m -> 3700 rpm, 5.5 m -> 4100 rpm (clamped outside the table).
 - **At speed** = within 3% of the target (minimum 50 rpm) for 0.1 s (debounced).
 - Driver: **hold R2** to spin up to the distance-based speed.
 - **Idle (no R2):** while the robot is inside our ALLIANCE ZONE (within 158.6 in / 4.03 m of our alliance wall, per the game manual), the shooter pre-spins at **2000 rpm** (placeholder) so R2 doesn't start from 0 and cause a current spike. Outside the zone: stopped (coast). User request 2026-12-18.
