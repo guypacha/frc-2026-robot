@@ -1,5 +1,6 @@
 package frc.robot.subsystems;
 
+import frc.robot.CANBuses;
 import static edu.wpi.first.units.Units.MetersPerSecond;
 
 import com.ctre.phoenix6.BaseStatusSignal;
@@ -16,6 +17,7 @@ import com.ctre.phoenix6.signals.GravityTypeValue;
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
+import com.ctre.phoenix6.sim.ChassisReference;
 import com.ctre.phoenix6.sim.TalonFXSimState;
 
 import edu.wpi.first.math.system.plant.DCMotor;
@@ -52,15 +54,22 @@ public class Intake extends SubsystemBase {
         private Constants() {}
 
         // ---- CAN / DIO ----
-        public static final int kRollerLeaderId = 11;
-        public static final int kRollerFollowerId = 12;
-        public static final int kExtensionId = 13;
-        // TODO(hardware): DIO channel is a placeholder (spec: TBD).
-        public static final int kStowedSwitchDio = 0;
+        public static final int kRollerLeaderId = 50;
+        public static final int kRollerFollowerId = 51;
+        public static final int kExtensionId = 55;
+        public static final int kStowedSwitchDio = 5;
+        /** Team measured: the DIO reads true when the stowed switch is pressed. */
+        public static final boolean kStowedSwitchPressedReads = true;
+        /**
+         * TODO(hardware): false while the switch doesn't work. Then the intake trusts the motor encoder: it MUST be
+         * closed when the robot code starts, a soft limit stops it at 0 and there is no homing. Set back to true
+         * once "Intake/Stowed Switch Pressed" follows the switch.
+         */
+        public static final boolean kStowedSwitchInstalled = false;
 
         // ---- Extension geometry ----
-        public static final double kExtensionGearRatio = 4.0; // motor : pinion
-        public static final double kPinionPitchDiameterMeters = 0.0508; // 20T, 10 DP = 2.0 in
+        public static final double kExtensionGearRatio = 5.0 * 42.0 / 18.0; // motor : pinion (MAXPlanetary 5:1, then 18t -> 42t)
+        public static final double kPinionPitchDiameterMeters = 0.09144; // 36T, 10 DP = 3.6 in
         public static final double kPinionPitchRadiusMeters = kPinionPitchDiameterMeters / 2.0;
         /** Motor rotations per meter of travel is this value; used as SensorToMechanismRatio (position in meters). */
         public static final double kExtensionRotorRotationsPerMeter =
@@ -68,32 +77,34 @@ public class Intake extends SubsystemBase {
 
         // ---- Extension positions ----
         public static final double kStowPositionMeters = 0.0;
-        public static final double kIntakePositionMeters = 0.29;
-        public static final double kMidPositionMeters = 0.145;
-        public static final double kForwardSoftLimitMeters = 0.295;
-        public static final double kTravelMeters = 0.30;
+        public static final double kIntakePositionMeters = 0.325;
+        public static final double kMidPositionMeters = 0.1625;
+        public static final double kForwardSoftLimitMeters = 0.33;
+        public static final double kTravelMeters = 0.335;
         public static final double kStowedToleranceMeters = 0.01;
+        /** Without the switch, hold this far out from the closed hard stop so the motor doesn't push into it. */
+        public static final double kNoSwitchHoldMeters = 0.005;
 
         // ---- Extension Motion Magic (TODO(hardware): all placeholders, tune on robot) ----
         public static final double kExtensionKs = 0.15;
-        public static final double kExtensionKv = 3.0; // V per (m/s)
+        public static final double kExtensionKv = 4.9; // V per (m/s): 12 V / ~2.46 m/s free speed
         public static final double kExtensionKa = 0.0;
         public static final double kExtensionKp = 40.0; // V per m
         public static final double kExtensionKi = 0.0;
         public static final double kExtensionKd = 0.0;
         // Negative: the mounting slope pulls the extension OUT. TODO(hardware): tune; slope angle TBD.
         public static final double kExtensionKg = -0.2;
-        public static final double kExtensionCruiseVelocityMps = 2.5;
-        public static final double kExtensionAccelerationMps2 = 10.0;
-        public static final double kExtensionJerkMps3 = 100.0;
-        public static final double kExtensionStatorLimitAmps = 60.0;
+        public static final double kExtensionCruiseVelocityMps = 1.0; // slow for first tests; max is ~2.4
+        public static final double kExtensionAccelerationMps2 = 5.0;
+        public static final double kExtensionJerkMps3 = 50.0;
+        public static final double kExtensionStatorLimitAmps = 30.0; // low for first tests
 
         /** Voltage applied while creeping inward to find the stowed switch. */
         public static final double kHomingVolts = -1.5;
 
         // ---- Rollers ----
-        // TODO(hardware): spec says 2:1 only reaches ~6.6 m/s; 2x robot speed needs <= 1.39:1.
-        public static final double kRollerGearRatio = 2.0; // motor : roller
+        // TODO(hardware): 30:14 only reaches ~6.2 m/s; 2x robot speed needs <= 1.39:1.
+        public static final double kRollerGearRatio = 30.0 / 14.0; // motor : roller (14t -> 30t)
         public static final double kRollerDiameterMeters = 0.042;
         public static final double kRollerRotorRotationsPerMeter =
             kRollerGearRatio / (Math.PI * kRollerDiameterMeters);
@@ -119,7 +130,7 @@ public class Intake extends SubsystemBase {
         // ---- Simulation ----
         // TODO(hardware): carriage mass is a guess. Slope angle TBD, so gravity is not simulated.
         public static final double kSimCarriageMassKg = 3.0;
-        public static final double kSimMaxHeightMeters = 0.30;
+        public static final double kSimMaxHeightMeters = 0.335;
         public static final double kSimSwitchPressedMeters = 0.002;
         // TODO(hardware): roller inertia is a guess.
         public static final double kSimRollerInertiaKgM2 = 0.001;
@@ -141,9 +152,9 @@ public class Intake extends SubsystemBase {
     }
 
     // ---- Hardware ----
-    private final TalonFX m_rollerLeader = new TalonFX(Constants.kRollerLeaderId);
-    private final TalonFX m_rollerFollower = new TalonFX(Constants.kRollerFollowerId);
-    private final TalonFX m_extension = new TalonFX(Constants.kExtensionId);
+    private final TalonFX m_rollerLeader = new TalonFX(Constants.kRollerLeaderId, CANBuses.kSystems);
+    private final TalonFX m_rollerFollower = new TalonFX(Constants.kRollerFollowerId, CANBuses.kSystems);
+    private final TalonFX m_extension = new TalonFX(Constants.kExtensionId, CANBuses.kSystems);
     private final DigitalInput m_stowedSwitch = new DigitalInput(Constants.kStowedSwitchDio);
 
     // ---- Control requests (reused) ----
@@ -211,7 +222,11 @@ public class Intake extends SubsystemBase {
                     DCMotor.getKrakenX60Foc(2), Constants.kSimRollerInertiaKgM2, Constants.kRollerGearRatio),
                 DCMotor.getKrakenX60Foc(2));
             m_switchSim = new DIOSim(m_stowedSwitch);
-            m_switchSim.setValue(false); // pressed at 0 m
+            // Match the extension motor inversion so the simulated sensor counts the same way as the robot.
+            m_extensionSim.Orientation = ChassisReference.Clockwise_Positive;
+            m_rollerLeaderSim.Orientation = ChassisReference.CounterClockwise_Positive;
+            m_rollerFollowerSim.Orientation = ChassisReference.Clockwise_Positive; // opposed to the leader
+            m_switchSim.setValue(Constants.kStowedSwitchPressedReads); // pressed at 0 m
         }
 
         MechanismRoot2d root = m_mechanism.getRoot(
@@ -248,14 +263,16 @@ public class Intake extends SubsystemBase {
         TalonFXConfiguration cfg = new TalonFXConfiguration();
         // Brake: hold the extension where it is (it sits on a slope that pulls it outward).
         cfg.MotorOutput.NeutralMode = NeutralModeValue.Brake;
-        // TODO(hardware): verify positive = extending; flip if not.
-        cfg.MotorOutput.Inverted = InvertedValue.CounterClockwise_Positive;
+        // Verified on the robot (2026-12-22): pulling the intake out read negative with CounterClockwise, so flipped.
+        cfg.MotorOutput.Inverted = InvertedValue.Clockwise_Positive;
         cfg.Feedback.SensorToMechanismRatio = Constants.kExtensionRotorRotationsPerMeter;
         cfg.CurrentLimits.StatorCurrentLimit = Constants.kExtensionStatorLimitAmps;
         cfg.CurrentLimits.StatorCurrentLimitEnable = true;
         cfg.SoftwareLimitSwitch.ForwardSoftLimitEnable = true;
         cfg.SoftwareLimitSwitch.ForwardSoftLimitThreshold = Constants.kForwardSoftLimitMeters;
-        // Reverse is limited by the DIO switch via withLimitReverseMotion(), not a soft limit.
+        // Reverse is limited by the DIO switch via withLimitReverseMotion(); without a switch, by a soft limit at 0.
+        cfg.SoftwareLimitSwitch.ReverseSoftLimitEnable = !Constants.kStowedSwitchInstalled;
+        cfg.SoftwareLimitSwitch.ReverseSoftLimitThreshold = Constants.kStowPositionMeters;
         cfg.Slot0.kS = Constants.kExtensionKs;
         cfg.Slot0.kV = Constants.kExtensionKv;
         cfg.Slot0.kA = Constants.kExtensionKa;
@@ -274,7 +291,7 @@ public class Intake extends SubsystemBase {
         TalonFXConfiguration cfg = new TalonFXConfiguration();
         // Coast: rollers just spin down; no need to stop them hard.
         cfg.MotorOutput.NeutralMode = NeutralModeValue.Coast;
-        // TODO(hardware): verify positive = intaking direction; flip if not.
+        // Set on the robot (2026-12-22) so R1 pulls FUEL in and L1 pushes it out.
         cfg.MotorOutput.Inverted = InvertedValue.CounterClockwise_Positive;
         cfg.Feedback.SensorToMechanismRatio = Constants.kRollerRotorRotationsPerMeter;
         cfg.CurrentLimits.StatorCurrentLimit = Constants.kRollerStatorLimitAmps;
@@ -291,11 +308,16 @@ public class Intake extends SubsystemBase {
     // ------------------------------------------------------------------ sensors
 
     /**
-     * REV limit switch, normally open, wired to ground with the roboRIO DIO pull-up:
-     * the input reads false (low) when the switch is pressed.
+     * Stowed limit switch on DIO 5. The team measured that the input reads true when pressed
+     * ({@link Constants#kStowedSwitchPressedReads}).
      */
     public boolean isStowedSwitchPressed() {
-        return !m_stowedSwitch.get();
+        return m_stowedSwitch.get() == Constants.kStowedSwitchPressedReads;
+    }
+
+    /** The switch as used for control: never "pressed" while it is marked as not installed. */
+    private boolean switchStops() {
+        return Constants.kStowedSwitchInstalled && isStowedSwitchPressed();
     }
 
     /** True only while the intake command is active and the rollers are commanded inward. */
@@ -312,18 +334,18 @@ public class Intake extends SubsystemBase {
 
     /** Extend and run the rollers inward once past mid-travel. */
     public Command intake() {
-        return run(() -> {
+        return runEnd(() -> {
             m_lastRollerTargetMps = Constants.kRollerIntakeSpeedMps;
             driveExtended(Constants.kRollerIntakeSpeedMps, State.INTAKING);
-        }).withName("Intake.intake");
+        }, this::startRetract).withName("Intake.intake");
     }
 
     /** Extend and run the rollers outward once past mid-travel. */
     public Command dump() {
-        return run(() -> {
+        return runEnd(() -> {
             m_lastRollerTargetMps = Constants.kRollerDumpSpeedMps;
             driveExtended(Constants.kRollerDumpSpeedMps, State.DUMPING);
-        }).withName("Intake.dump");
+        }, this::startRetract).withName("Intake.dump");
     }
 
     /**
@@ -332,6 +354,20 @@ public class Intake extends SubsystemBase {
      */
     public Command stow() {
         return run(this::driveStow).withName("Intake.stow");
+    }
+
+    /**
+     * When intake/dump ends: stop the rollers and start retracting. In teleop the stow default command takes
+     * over right away (and homes on the switch). Inside an auto, which holds this subsystem so the default
+     * can't run, this keeps the rollers and extension from staying on until the next stow.
+     */
+    private void startRetract() {
+        m_lastRollerTargetMps = 0.0;
+        setRollers(0.0);
+        m_state = State.STOWING;
+        m_extensionTargetMeters = Constants.kStowedSwitchInstalled
+            ? Constants.kStowPositionMeters : Constants.kNoSwitchHoldMeters;
+        setExtensionPosition(m_extensionTargetMeters);
     }
 
     private void driveExtended(double rollerSpeedMps, State state) {
@@ -349,6 +385,14 @@ public class Intake extends SubsystemBase {
         } else {
             m_lastRollerTargetMps = 0.0;
             setRollers(0.0);
+        }
+
+        if (!Constants.kStowedSwitchInstalled) {
+            // No switch: hold 0 m with the motor (the slope pulls the intake out), no homing.
+            m_state = m_extensionPositionMeters < Constants.kStowedToleranceMeters ? State.STOWED : State.STOWING;
+            m_extensionTargetMeters = Constants.kNoSwitchHoldMeters;
+            setExtensionPosition(m_extensionTargetMeters);
+            return;
         }
 
         boolean switchPressed = isStowedSwitchPressed();
@@ -370,7 +414,7 @@ public class Intake extends SubsystemBase {
 
     private void setExtensionPosition(double meters) {
         m_extension.setControl(
-            m_extensionRequest.withPosition(meters).withLimitReverseMotion(isStowedSwitchPressed()));
+            m_extensionRequest.withPosition(meters).withLimitReverseMotion(switchStops()));
     }
 
     private void setRollers(double surfaceSpeedMps) {
@@ -392,7 +436,7 @@ public class Intake extends SubsystemBase {
 
         // Re-zero on the rising edge of the stowed switch only.
         boolean switchPressed = isStowedSwitchPressed();
-        if (switchPressed && !m_lastSwitchPressed) {
+        if (Constants.kStowedSwitchInstalled && switchPressed && !m_lastSwitchPressed) {
             m_extension.setPosition(0.0);
             m_extensionPositionMeters = 0.0;
         }
@@ -436,7 +480,8 @@ public class Intake extends SubsystemBase {
         m_extensionSim.setRotorVelocity(velMps * Constants.kExtensionRotorRotationsPerMeter);
 
         // Stowed switch: pressed (false) at or below ~0 m.
-        m_switchSim.setValue(!(posMeters <= Constants.kSimSwitchPressedMeters));
+        boolean pressed = posMeters <= Constants.kSimSwitchPressedMeters;
+        m_switchSim.setValue(pressed == Constants.kStowedSwitchPressedReads);
 
         // Rollers: leader voltage drives both motors.
         m_rollerSim.setInput(m_rollerLeaderSim.getMotorVoltage());

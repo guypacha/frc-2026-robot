@@ -7,6 +7,7 @@ import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.util.Units;
 import edu.wpi.first.networktables.NetworkTableInstance;
 import edu.wpi.first.networktables.StructPublisher;
+import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 
@@ -15,23 +16,33 @@ import frc.robot.LimelightHelpers.PoseEstimate;
 
 /**
  * Limelight 3G MegaTag2 localization. Fuses accepted estimates into the CTRE swerve pose estimator.
- * Sensors read: drivetrain pose yaw (Pigeon 2 via odometry), yaw rate, Limelight MegaTag2 estimate.
+ * Sensors read: drivetrain pose yaw (Pigeon 2 via odometry), yaw rate, Limelight MegaTag2 estimate, and MegaTag1 while disabled (to seed the heading).
  */
 public class Vision extends SubsystemBase {
     public static final class Constants {
-        public static final String kLimelightName = "limelight";
+        // Team wrote "limelight gg"; Limelight hostnames can't contain spaces, so it must be set as "limelight-gg"
+        // in the Limelight web UI. TODO(hardware): confirm the exact name shown in the Limelight UI.
+        public static final String kLimelightName = "limelight-gg";
 
-        // TODO(hardware): ASSUMED for simulation, measure and change here AND in the Limelight web UI
-        // (Settings > Robot-space pose). Forward/side(right)/up in meters, angles in degrees.
-        public static final double kCameraForwardMeters = 0.30;
+        // Measured on the robot (team, 2026-12-21). The code sends this to the Limelight itself.
+        // The camera faces the shooter (back of the robot), hence yaw 180.
+        // Forward/side(right)/up in meters, angles in degrees.
+        public static final double kCameraForwardMeters = -0.09;
         public static final double kCameraSideRightMeters = 0.00;
-        public static final double kCameraUpMeters = 0.50;
+        public static final double kCameraUpMeters = 0.70;
         public static final double kCameraRollDeg = 0.0;
-        public static final double kCameraPitchDeg = 20.0;
-        public static final double kCameraYawDeg = 0.0;
+        public static final double kCameraPitchDeg = 0.0;
+        public static final double kCameraYawDeg = 180.0;
 
         public static final double kMaxYawRateDegPerSec = 360.0;
         public static final double kMaxAvgTagDistMeters = 5.0;
+
+        // While disabled, MegaTag1 (which doesn't need the gyro) resets the whole pose, including heading, so
+        // MegaTag2 and auto-aim have the right field heading even if teleop starts without an auto (e.g. red side).
+        // Only trusted with 2+ tags, or 1 close tag with low pose ambiguity.
+        public static final double kSeedMaxAvgTagDistMeters = 4.0;
+        public static final double kSeedMaxSingleTagDistMeters = 3.0;
+        public static final double kSeedMaxSingleTagAmbiguity = 0.1;
 
         public static final double kStdDevXMeters = 0.7;
         public static final double kStdDevYMeters = 0.7;
@@ -59,8 +70,15 @@ public class Vision extends SubsystemBase {
             Constants.kCameraYawDeg);
     }
 
+    private boolean m_headingSeeded = false;
+
     @Override
     public void periodic() {
+        if (DriverStation.isDisabled()) {
+            seedPoseFromMegaTag1();
+        }
+        SmartDashboard.putBoolean("Vision/HeadingSeeded", m_headingSeeded);
+
         var state = m_drivetrain.getState();
         if (state == null || state.Pose == null || state.Speeds == null) {
             publish(false, 0, 0, false, "no drivetrain state", null);
@@ -100,6 +118,28 @@ public class Vision extends SubsystemBase {
         boolean hasTarget = est != null && est.tagCount > 0;
         publish(hasTarget, hasTarget ? est.tagCount : 0, hasTarget ? est.avgTagDist : 0,
             accepted, accepted ? "accepted" : reason, est != null ? est.pose : null);
+    }
+
+    /**
+     * MegaTag2 needs the robot's field heading, but the gyro starts at 0 (facing the red wall) wherever the robot
+     * really faces. While disabled the robot is still, so a good MegaTag1 pose can safely replace the odometry pose.
+     */
+    private void seedPoseFromMegaTag1() {
+        PoseEstimate mt1 = LimelightHelpers.getBotPoseEstimate_wpiBlue(Constants.kLimelightName);
+        if (mt1 == null || mt1.tagCount == 0 || mt1.pose == null) {
+            return;
+        }
+        boolean multiTag = mt1.tagCount >= 2 && mt1.avgTagDist <= Constants.kSeedMaxAvgTagDistMeters;
+        boolean goodSingleTag = mt1.tagCount == 1
+            && mt1.avgTagDist <= Constants.kSeedMaxSingleTagDistMeters
+            && mt1.rawFiducials != null && mt1.rawFiducials.length == 1
+            && mt1.rawFiducials[0].ambiguity <= Constants.kSeedMaxSingleTagAmbiguity;
+        boolean onField = mt1.pose.getX() >= 0 && mt1.pose.getX() <= Constants.kFieldLengthMeters
+            && mt1.pose.getY() >= 0 && mt1.pose.getY() <= Constants.kFieldWidthMeters;
+        if ((multiTag || goodSingleTag) && onField) {
+            m_drivetrain.resetPose(mt1.pose);
+            m_headingSeeded = true;
+        }
     }
 
     private void publish(boolean hasTarget, int tagCount, double avgDist, boolean accepted, String reason, Pose2d pose) {
